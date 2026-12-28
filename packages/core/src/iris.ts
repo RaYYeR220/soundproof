@@ -1,5 +1,6 @@
 import { roomTone } from './bus';
-import { type EndReason, type IrisEvent, readEvent, reasonFor } from './iris-events';
+import { type IrisEvent, readEvent } from './iris-events';
+import { type EndReason, reasonFor } from './reasons';
 import { ownConnections } from './reply';
 
 const API = 'https://api.sign-speak.com';

@@ -1,0 +1,25 @@
+{
+  "name": "@soundproof/panel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./panel.css": "./src/panel.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "soundproof": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "react": ">=19",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,42 @@
+import type { ControllerState } from 'soundproof';
+import { blank } from 'soundproof';
+import { cameraProblem, canResume, headline } from '../src/words';
+
+const state = (turn: Partial<ControllerState['turn']> = {}, over: Partial<ControllerState> = {}): ControllerState => ({
+  turn: { ...blank(), ...turn }, call: 'ready', position: null, reason: null, site: null, via: null, mode: 'check',
+  avatar: false, avatarSigning: false, reading: false, heldSince: null, sendAt: null, voiceFailed: false, ...over,
+});
+const you = { who: 'you' as const, text: 'Hi.' };
+const site = { who: 'site' as const, id: 'a', text: 'Hello.' };
+
+test.each<[string, ControllerState]>([
+  ['Not connected', state({}, { call: 'off' })],
+  ['Connecting', state({}, { call: 'connecting' })],
+  ["You're number 3 in line", state({}, { call: 'waiting', position: 3 })],
+  ['Ready. Start the call on Acme', state()],
+  ['Ready. Sign when you like', state({ siteListening: true })],
+  ['Signing. Acme is waiting', state({ phase: 'signing', siteListening: true }, { reading: true })],
+  ['Signing', state({ phase: 'signing' }, { reading: true })],
+  ['Reading your signing', state({ phase: 'signing', siteListening: true })],
+  ['Check your English. Acme is waiting', state({ phase: 'checking', draft: 'Hi.', siteListening: true })],
+  ["Check your English. Acme isn't listening yet", state({ phase: 'checking', draft: 'Hi.' })],
+  ['Sending to Acme', state({ phase: 'saying', draft: 'Hi.' })],
+  ['Waiting for Acme to answer', state({ log: [site, you] })],
+  ['Acme is speaking', state({ siteSpeaking: true, log: [you] })],
+  ['Acme answered. Sign when you like', state({ phase: 'reading', siteListening: true, log: [you, site] })],
+  ["I couldn't read that. Please sign it again", state({ missed: true, siteListening: true })],
+  ['Acme already has your real microphone. End its call and start it again', state({}, { site: { url: '', title: '', midCall: true } })],
+  ['The connection was lost. Your text is still here', state({}, { call: 'ended', reason: 'network' })],
+])('%s', (words, s) => expect(headline(s, 'Acme')).toBe(words));
+
+test('text waiting to be checked stays in the headline even when the call is over', () => {
+  expect(headline(state({ phase: 'checking', draft: 'Hi.' }, { call: 'ended', reason: 'time' }), 'Acme')).toMatch(/^Check your English/);
+});
+
+test('a used-up budget can’t be resumed, a lost connection can', () => {
+  expect([canResume('budget'), canResume('visitor-cap'), canResume('network'), canResume(null)]).toEqual([false, false, true, true]);
+});
+
+test.each([['NotAllowedError', 'blocked'], ['NotFoundError', "can't find"], ['NotReadableError', 'Another app'], ['Boom', "didn't start"]])(
+  'camera: %s', (name, words) => expect(cameraProblem(Object.assign(new Error(), { name }))).toContain(words),
+);

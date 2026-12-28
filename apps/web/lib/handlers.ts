@@ -1,0 +1,79 @@
+import { type SignSpeak, Refused } from './signspeak';
+import { take, visitor } from './caps';
+import type { Store } from './store';
+
+export interface Deps {
+  store: Store;
+  api: SignSpeak;
+  /** The voice agent on our own demo page. */
+  agent(messages: ChatMessage[]): Promise<string>;
+  salt: string;
+  paused: boolean;
+  /** Origin of this site. */
+  origin: string;
+  /** Origin of the packed extension, which uses the same trial allowance. */
+  extension?: string;
+  now?: () => Date;
+}
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+type Handler = (body: any, req: Request, allow: (kind: Parameters<typeof take>[1], by?: number) => Promise<void>, d: Deps) => Promise<Response>;
+
+const MAX_SAY = 400;
+
+const handlers = {
+  async session(_body, _req, allow, d) {
+    await allow('session');
+    return Response.json(await d.api.mint());
+  },
+  async say(body, _req, allow, d) {
+    const text = typeof body?.text === 'string' ? body.text.trim() : '';
+    if (!text) throw new Refused(400, 'server', 'There is no text to say.');
+    if (text.length > MAX_SAY) throw new Refused(413, 'server', `One turn can be ${MAX_SAY} characters at most.`);
+    await allow('say', text.length);
+    return new Response(await d.api.speak(text), { headers: { 'content-type': 'audio/mpeg' } });
+  },
+  async feedback(body, _req, allow, d) {
+    const { segment_id: id, correction } = body ?? {};
+    if (typeof id !== 'string' || !/^seg_[\w-]{4,80}$/.test(id) || typeof correction !== 'string' || !correction.trim() || correction.length > MAX_SAY)
+      throw new Refused(400, 'server', 'A correction needs a segment and its text.');
+    await allow('feedback');
+    await d.api.feedback(id, correction.trim());
+    return Response.json({ ok: true }, { status: 201 });
+  },
+  async agent(body, _req, allow, d) {
+    const messages = Array.isArray(body?.messages) ? (body.messages as ChatMessage[]).slice(-12) : [];
+    const ok = messages.length && messages.every((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 600);
+    if (!ok) throw new Refused(400, 'server', 'That is not a conversation.');
+    await allow('agent');
+    return Response.json({ text: await d.agent(messages) });
+  },
+} satisfies Record<string, Handler>;
+
+export type Route = keyof typeof handlers;
+
+export async function handle(route: Route, req: Request, d: Deps): Promise<Response> {
+  const from = req.headers.get('origin');
+  const cors: Record<string, string> =
+    from && from === d.extension ? { 'access-control-allow-origin': from, 'access-control-allow-headers': 'content-type', vary: 'origin' } : {};
+  const reply = (r: Response) => {
+    for (const [k, v] of Object.entries({ ...cors, 'cache-control': 'no-store' })) r.headers.set(k, v);
+    return r;
+  };
+  if (req.method === 'OPTIONS') return reply(new Response(null, { status: 204 }));
+  try {
+    if (from && from !== d.origin && from !== d.extension) throw new Refused(403, 'server', 'This API only serves Soundproof.');
+    if (d.paused) throw new Refused(503, 'budget', 'The live demo is paused.');
+    const body = await req.json().catch(() => ({}));
+    const day = (d.now?.() ?? new Date()).toISOString().slice(0, 10);
+    const who = visitor(req, d.salt, day);
+    return reply(await handlers[route](body, req, (kind, by) => take(d.store, kind, who, day, by), d));
+  } catch (e) {
+    if (e instanceof Refused) return reply(Response.json({ error: { code: e.reason, message: e.message } }, { status: e.status }));
+    console.error(route, e instanceof Error ? e.message : 'failed');
+    return reply(Response.json({ error: { code: 'server', message: 'Something broke on our side.' } }, { status: 500 }));
+  }
+}

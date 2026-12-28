@@ -43,7 +43,7 @@ export function startPageAgent(w: Window & typeof globalThis, port: Port): () =>
   });
   tap.onSpeaking((on) => post({ t: 'speaking', on }));
 
-  const hello = () => post({ t: 'hello', url: w.location.href, title: w.document.title, midCall });
+  const hello = () => post({ t: 'hello', url: w.location.href, title: w.document.title, armed, midCall });
 
   const stop = port.listen(async (m: ToPage) => {
     switch (m.t) {

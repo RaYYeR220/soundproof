@@ -1,0 +1,30 @@
+import { supportAgent } from './agent';
+import { type Deps, type Route, handle } from './handlers';
+import { signSpeak } from './signspeak';
+import { memoryStore, redisStore } from './store';
+
+function need(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} is not set`);
+  return v;
+}
+
+let deps: Omit<Deps, 'origin'> | undefined;
+function live(): Omit<Deps, 'origin'> {
+  const url = process.env.KV_REST_API_URL;
+  if (!url && process.env.VERCEL) throw new Error('KV_REST_API_URL is not set');
+  return {
+    store: url ? redisStore(url, need('KV_REST_API_TOKEN')) : memoryStore(),
+    api: signSpeak(need('SIGN_SPEAK_API_KEY')),
+    agent: (m) => supportAgent(need('VENICE_API_KEY'), m),
+    salt: process.env.VERCEL ? need('VISITOR_SALT') : 'local',
+    paused: process.env.DEMO_PAUSED === '1',
+    extension: process.env.EXTENSION_ORIGIN,
+  };
+}
+
+export const serve = (route: Route) => (req: Request) => {
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
+  const proto = req.headers.get('x-forwarded-proto') ?? 'http';
+  return handle(route, req, { ...(deps ??= live()), origin: `${proto}://${host}` });
+};

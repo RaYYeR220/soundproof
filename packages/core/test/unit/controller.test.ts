@@ -194,13 +194,23 @@ test('a reading that never arrives ends as not readable', async () => {
 
 test('an unused call closes itself, and signing opens a new one', async () => {
   const s = setup();
-  await vi.advanceTimersByTimeAsync(61_000);
+  await vi.advanceTimersByTimeAsync(121_000);
   expect(s.iris.close).toHaveBeenCalledWith('idle');
   expect(s.c.state).toMatchObject({ call: 'ended', reason: 'idle' });
   s.c.begin();
   expect(s.connect).toHaveBeenCalledTimes(2);
   s.emit({ type: 'state', state: 'ready' });
   expect(s.iris.start).toHaveBeenCalledOnce();
+});
+
+test('a page that reloads is switched on again and starts from not listening', () => {
+  const s = setup();
+  s.sent.length = 0;
+  s.page({ t: 'hello', url: 'https://x.test/', title: 'X', armed: false, midCall: false });
+  expect(s.sent).toEqual([{ t: 'arm', on: true }]);
+  expect(s.c.state.turn.siteListening).toBe(false);
+  s.page({ t: 'hello', url: 'https://x.test/', title: 'X', armed: true, midCall: false });
+  expect(s.sent).toHaveLength(1);
 });
 
 test('losing the call keeps the English that was already read', () => {

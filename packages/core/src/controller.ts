@@ -1,7 +1,8 @@
 import { Floor } from './floor';
 import type { IrisSession } from './iris';
-import type { EndReason, IrisEvent } from './iris-events';
+import type { IrisEvent } from './iris-events';
 import type { FromPage, Port, ToPage, Via } from './protocol';
+import type { EndReason } from './reasons';
 import { blank, reduce, type Turn, type TurnEvent } from './turn';
 
 export const WAITING_LINE = "One moment please, I'm still signing.";
@@ -38,7 +39,7 @@ export interface ControllerState {
   voiceFailed: boolean;
 }
 
-const IDLE_MS = 60_000;
+const IDLE_MS = 120_000;
 const MAX_CALL_MS = 8 * 60_000;
 const FLOW_DELAY_MS = 2_500;
 /** A reading that never comes back must not leave the person waiting. */
@@ -89,7 +90,7 @@ export class Controller {
 
   /** Opens the call to Sign-Speak and arms the page. */
   start() {
-    if (this.state.call !== 'off' && this.state.call !== 'ended') return;
+    if (this.#open()) return;
     this.#startedAt = this.#activeAt = Date.now();
     this.#set({ call: 'connecting', reason: null, position: null });
     const iris = (this.#iris = this.#o.connect());
@@ -191,6 +192,10 @@ export class Controller {
     this.#subs.clear();
   }
 
+  #open() {
+    return this.state.call !== 'off' && this.state.call !== 'ended';
+  }
+
   #correct(t: Turn) {
     // One phrase in, one phrase out: anything else can't be pinned to what was signed.
     if (this.shareCorrections && t.segments.length === 1 && t.segments[0]!.text !== t.draft.trim())
@@ -201,8 +206,12 @@ export class Controller {
     switch (m.t) {
       case 'hello':
         this.#set({ site: { url: m.url, title: m.title, midCall: m.midCall } });
-        // A page that reloaded has lost our stand-ins' state; switch them on again.
-        if (this.state.call !== 'off' && this.state.call !== 'ended' && !m.midCall && !this.state.site) this.#post({ t: 'arm', on: true });
+        // A page that reloaded has forgotten us. Whatever it was listening with is gone.
+        if (m.armed === false && this.#open()) {
+          this.#apply({ t: 'site-listening', on: false });
+          this.#apply({ t: 'site-speaking', on: false });
+          this.#post({ t: 'arm', on: true });
+        }
         break;
       case 'listening':
         if (m.on || m.via === this.state.via) {

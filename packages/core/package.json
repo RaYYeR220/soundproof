@@ -8,9 +8,14 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./reasons": {
+      "types": "./src/reasons.ts",
+      "default": "./src/reasons.ts"
     }
   },
   "scripts": {
+    "build": "node build.mjs",
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
@@ -19,6 +24,7 @@
   "devDependencies": {
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",
+    "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
     "vitest": "^5.1.2"
   }

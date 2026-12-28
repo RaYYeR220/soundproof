@@ -16,7 +16,7 @@ export type ToPage =
   | { t: 'hush' };
 
 export type FromPage =
-  | { t: 'hello'; url: string; title: string; midCall: boolean }
+  | { t: 'hello'; url: string; title: string; armed: boolean; midCall: boolean }
   | { t: 'listening'; via: Via; on: boolean }
   | { t: 'said'; id: string; ok: boolean }
   | { t: 'reply'; id: string; text: string }

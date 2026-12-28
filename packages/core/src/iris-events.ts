@@ -1,7 +1,5 @@
+import { type EndReason, reasonFor } from './reasons';
 import type { Segment } from './turn';
-
-export type EndReason =
-  | 'hung-up' | 'idle' | 'time' | 'budget' | 'visitor-cap' | 'busy' | 'queue-timeout' | 'network' | 'server';
 
 export type IrisEvent =
   | { type: 'state'; state: 'connecting' | 'waiting' | 'ready'; position?: number | null }
@@ -11,18 +9,6 @@ export type IrisEvent =
   | { type: 'heard'; id: string; text: string }
   | { type: 'avatar'; signing: boolean }
   | { type: 'usage'; seconds: number };
-
-const FATAL: Record<string, EndReason> = {
-  insufficient_credits: 'budget',
-  account_suspended: 'budget',
-  quota_exceeded: 'budget',
-  too_many_waiting: 'busy',
-  overloaded: 'busy',
-  rate_limit_exceeded: 'busy',
-  waiting_timeout: 'queue-timeout',
-  session_expired: 'time',
-};
-export const reasonFor = (code: string | undefined): EndReason => FATAL[code ?? ''] ?? 'server';
 
 /** Turns one Sign-Speak realtime event into what the rest of the app needs to know, or nothing. */
 export function readEvent(d: any): IrisEvent | null {

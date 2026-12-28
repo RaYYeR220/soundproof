@@ -1,0 +1,30 @@
+.sp { --ink: #1c1b19; --mute: #5d5a54; --line: #1c1b191f; --go: #1c6b45; display: grid; gap: 12px; color: var(--ink); }
+.sp-state { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.sp-state i { width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 50%; }
+.sp[data-state='signing'] .sp-state i { background: var(--go); border-color: var(--go); }
+.sp[data-state='checking'] .sp-state i { border-radius: 2px; }
+.sp-held { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--mute); }
+.sp-english { min-height: 96px; }
+.sp-live { margin: 0; font-size: 22px; line-height: 30px; }
+.sp-live b { font-weight: 600; }
+.sp-live span { text-decoration: underline dotted; text-underline-offset: 5px; }
+.sp-live em { color: var(--mute); font-style: normal; }
+.sp-english label { display: block; font-size: 14px; color: var(--mute); margin-bottom: 4px; }
+.sp-english textarea { width: 100%; box-sizing: border-box; font: 500 22px/30px inherit; font-family: inherit; font-size: 22px; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 8px; background: #fff; color: inherit; resize: vertical; }
+.sp-stage { position: relative; }
+.sp-stage figure { margin: 0; }
+.sp-stage video { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; background: #1f7a8c; border-radius: 8px; }
+.sp-stage video[data-mirror] { transform: scaleX(-1); }
+.sp[data-state='signing'] .sp-self video { outline: 4px solid var(--go); }
+.sp-stage[data-avatar] .sp-self { position: absolute; right: 10px; bottom: 34px; width: 28%; }
+.sp-avatar figcaption { font-size: 13px; color: var(--mute); padding-top: 6px; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--ink); background: transparent; color: inherit; cursor: pointer; }
+.sp button.sp-main, .sp-consent button.sp-main { background: var(--go); border-color: var(--go); color: #fff; }
+.sp button:disabled { opacity: .45; cursor: default; }
+.sp :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sp-hint { margin: 0; font-size: 15px; color: var(--mute); min-height: 1.4em; }
+.sp-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 240px; overflow: auto; }
+.sp-log span { display: block; font-size: 13px; color: var(--mute); }
+.sp-settings label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+@media (prefers-reduced-motion: reduce) { .sp * { transition: none; animation: none; } }
