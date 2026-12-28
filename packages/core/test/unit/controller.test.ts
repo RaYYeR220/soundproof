@@ -80,10 +80,18 @@ test('nothing is sent twice', async () => {
 test('detected signing starts reading with the frames from before it was detected', () => {
   const s = setup();
   s.emit({ type: 'activity', signing: true });
-  expect(s.iris.start).toHaveBeenCalledWith(75);
+  expect(s.iris.start).toHaveBeenCalledWith(45);
   expect(s.sent).toContainEqual({ t: 'activity', signing: true });
   s.emit({ type: 'activity', signing: false });
   expect(s.iris.stop).toHaveBeenCalledOnce();
+});
+
+test('frames of the previous phrase are not read twice', async () => {
+  const s = setup();
+  s.signed('First.');
+  await vi.advanceTimersByTimeAsync(600);
+  s.emit({ type: 'activity', signing: true });
+  expect(s.iris.start).toHaveBeenLastCalledWith(18);
 });
 
 test('a person who started by hand also ends by hand', () => {

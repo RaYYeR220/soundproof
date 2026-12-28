@@ -14,6 +14,8 @@ export interface ControllerOptions {
   /** Sends a correction back to Sign-Speak. Only called while the person has that switched on. */
   feedback?(segmentId: string, correction: string): void;
   waitingLine?: string;
+  /** Camera frames a second. */
+  fps?: number;
 }
 
 export interface ControllerState {
@@ -41,8 +43,8 @@ const MAX_CALL_MS = 8 * 60_000;
 const FLOW_DELAY_MS = 2_500;
 /** A reading that never comes back must not leave the person waiting. */
 const RESULT_MS = 10_000;
-/** Detection takes a couple of seconds; these frames are what the person signed meanwhile. */
-const DETECT_PREROLL = 75;
+/** Signing is detected 0.5 to 1.5 seconds after it starts. This much is read back from the buffer. */
+const DETECT_LAG_MS = 1_500;
 
 export class Controller {
   state: ControllerState = {
@@ -64,6 +66,7 @@ export class Controller {
   #startedAt = 0;
   #activeAt = 0;
   #manual = false;
+  #stoppedAt = 0;
   #resultBy: number | null = null;
   #beginWhenReady = false;
 
@@ -95,13 +98,17 @@ export class Controller {
   }
 
   /** The person says they are about to sign. Works while the call is still being set up. */
-  begin(preroll = 0) {
+  begin() {
+    this.#begin(0);
+  }
+
+  #begin(preroll: number, manual = true) {
     if (this.state.call !== 'ready') {
       this.#beginWhenReady = true;
       return this.start();
     }
     if (this.state.reading || this.state.turn.phase === 'saying') return;
-    this.#manual = preroll === 0;
+    this.#manual = manual;
     this.#resultBy = null;
     if (this.state.avatarSigning) this.#iris!.hushAvatar();
     this.#iris!.start(preroll);
@@ -115,6 +122,7 @@ export class Controller {
     this.#beginWhenReady = false;
     if (!this.state.reading) return;
     this.#iris!.stop();
+    this.#stoppedAt = Date.now();
     this.#resultBy = Date.now() + RESULT_MS;
     this.#set({ reading: false });
     this.#apply({ t: 'idle' });
@@ -127,7 +135,10 @@ export class Controller {
 
   /** Drops the turn, whether it is still being signed or already read. */
   again() {
-    if (this.state.reading) this.#iris?.stop();
+    if (this.state.reading) {
+      this.#iris?.stop();
+      this.#stoppedAt = Date.now();
+    }
     this.#resultBy = null;
     this.#set({ reading: false, sendAt: null });
     this.#apply({ t: 'again' });
@@ -237,7 +248,8 @@ export class Controller {
         break;
       case 'activity':
         this.#activeAt = Date.now();
-        if (e.signing) this.begin(DETECT_PREROLL);
+        // Reading back further than the last stop would repeat the end of the previous phrase.
+        if (e.signing) this.#begin(Math.round((Math.min(DETECT_LAG_MS, Date.now() - this.#stoppedAt) / 1000) * (this.#o.fps ?? 30)), false);
         else if (!this.#manual) this.finish();
         break;
       case 'delta': {
