@@ -4,7 +4,7 @@ import type { EndReason, IrisEvent } from './iris-events';
 import type { FromPage, Port, ToPage, Via } from './protocol';
 import { blank, reduce, type Turn, type TurnEvent } from './turn';
 
-export const WAITING_LINE = 'One moment, please. I am still signing.';
+export const WAITING_LINE = "One moment please, I'm still signing.";
 
 export interface ControllerOptions {
   port: Port;
