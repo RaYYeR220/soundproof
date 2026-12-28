@@ -1,7 +1,7 @@
 import { supportAgent } from './agent';
 import { type Deps, type Route, handle } from './handlers';
 import { signSpeak } from './signspeak';
-import { memoryStore, redisStore } from './store';
+import { memoryStore, postgresStore } from './store';
 
 function need(name: string): string {
   const v = process.env[name];
@@ -11,10 +11,10 @@ function need(name: string): string {
 
 let deps: Omit<Deps, 'origin'> | undefined;
 function live(): Omit<Deps, 'origin'> {
-  const url = process.env.KV_REST_API_URL;
-  if (!url && process.env.VERCEL) throw new Error('KV_REST_API_URL is not set');
+  const url = process.env.DATABASE_URL;
+  if (!url && process.env.VERCEL) throw new Error('DATABASE_URL is not set');
   return {
-    store: url ? redisStore(url, need('KV_REST_API_TOKEN')) : memoryStore(),
+    store: url ? postgresStore(url) : memoryStore(),
     api: signSpeak(need('SIGN_SPEAK_API_KEY')),
     agent: (m) => supportAgent(need('VENICE_API_KEY'), m),
     salt: process.env.VERCEL ? need('VISITOR_SALT') : 'local',

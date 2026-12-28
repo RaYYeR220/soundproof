@@ -1,7 +1,7 @@
 import { LIMITS } from '../lib/caps';
 import { type Deps, handle, type Route } from '../lib/handlers';
 import { SESSION, signSpeak } from '../lib/signspeak';
-import { memoryStore, redisStore } from '../lib/store';
+import { memoryStore, postgresStore } from '../lib/store';
 
 const KEY = 's8k_secret_do_not_leak';
 const upstream = (reply: (path: string, body: any) => Response) =>
@@ -128,8 +128,20 @@ test('visitors are stored as a hash that changes daily', async () => {
   expect(keys[0]!.split(':')[2]).not.toBe(keys[2]!.split(':')[2]);
 });
 
-test('redis counters count and expire in one round trip', async () => {
-  const f = vi.fn(async () => Response.json([{ result: 7 }, { result: 1 }])) as any;
-  expect(await redisStore('https://kv', 't', f).add('k', 3, 60)).toBe(7);
-  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual([['INCRBY', 'k', 3], ['EXPIRE', 'k', 60, 'NX']]);
+test('counters start again once they expire', async () => {
+  let now = 0;
+  const store = memoryStore(() => now);
+  expect([await store.add('k', 2, 60), await store.add('k', 3, 60)]).toEqual([2, 5]);
+  now = 61_000;
+  expect(await store.add('k', 1, 60)).toBe(1);
+});
+
+// Needs a database: DATABASE_URL=... pnpm test
+test.runIf(process.env.DATABASE_URL)('the database counts the same way, also when many requests land at once', async () => {
+  const store = postgresStore(process.env.DATABASE_URL!);
+  const key = `test:${crypto.randomUUID()}`;
+  const seen = await Promise.all(Array.from({ length: 12 }, () => store.add(key, 1, 1)));
+  expect(seen.sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+  await new Promise((r) => setTimeout(r, 1_200));
+  expect(await store.add(key, 5, 1)).toBe(5);
 });
