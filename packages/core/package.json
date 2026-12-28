@@ -1,0 +1,25 @@
+{
+  "name": "soundproof",
+  "version": "0.1.0",
+  "description": "Sign ASL to websites that only take voice.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:browser": "vitest run --project browser"
+  },
+  "devDependencies": {
+    "@vitest/browser": "^5.1.2",
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "^1.66.1",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+.output/
+.wxt/
+.vercel/
+.env*
+!.env.example
+coverage/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+
+__screenshots__/
+.vitest-attachments/
