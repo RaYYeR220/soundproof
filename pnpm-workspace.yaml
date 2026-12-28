@@ -2,3 +2,7 @@ packages:
   - packages/*
   - apps/*
   - eval
+
+# esbuild picks its native binary in an install script.
+allowBuilds:
+  esbuild: true
