@@ -107,7 +107,9 @@ export function reduce(t: Turn, e: TurnEvent): Turn {
     case 'reply': {
       const at = t.log.findIndex((x) => x.who === 'site' && x.id === e.id);
       const entry: Entry = { who: 'site', text: e.text, id: e.id };
-      return { ...t, log: at < 0 ? [...t.log, entry] : t.log.with(at, entry) };
+      // The words can land after the voice stops, or with no voice at all when the site hands over text.
+      const reading = at < 0 && !t.siteSpeaking && t.phase === 'ready';
+      return { ...t, phase: reading ? 'reading' : t.phase, log: at < 0 ? [...t.log, entry] : t.log.with(at, entry) };
     }
   }
 }

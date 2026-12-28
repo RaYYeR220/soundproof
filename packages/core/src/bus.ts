@@ -79,7 +79,7 @@ export function createMicBus(): MicBus {
  * A destination with no source sends no packets at all over WebRTC, and some agents read that as a
  * dead line. A real microphone is never perfectly silent, so neither is this one (about -86 dBFS).
  */
-function roomTone(ctx: AudioContext): AudioNode {
+export function roomTone(ctx: AudioContext): AudioNode {
   const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.00008;

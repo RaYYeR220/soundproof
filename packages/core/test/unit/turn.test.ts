@@ -105,6 +105,11 @@ test('a reply grows in place, then the person has time to read it', () => {
   expect(t.phase).toBe('reading');
 });
 
+test('words that land after the voice stopped still get reading time', () => {
+  const t = run({ t: 'site-speaking', on: true }, { t: 'site-speaking', on: false }, { t: 'reply', id: 'r', text: 'Which address?' });
+  expect(t.phase).toBe('reading');
+});
+
 test('reading ends when the person starts signing or says they are done reading', () => {
   const t = run({ t: 'reply', id: 'r', text: 'Which address?' }, { t: 'site-speaking', on: false });
   expect(reduce(t, signing).phase).toBe('signing');

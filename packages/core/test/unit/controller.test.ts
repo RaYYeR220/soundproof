@@ -1,0 +1,217 @@
+import { Controller, WAITING_LINE } from '../../src/controller';
+import type { IrisSession } from '../../src/iris';
+import type { IrisEvent } from '../../src/iris-events';
+import type { FromPage, ToPage } from '../../src/protocol';
+
+function setup(over: { say?: (t: string) => Promise<ArrayBuffer>; via?: 'microphone' | 'recognition' } = {}) {
+  let fromPage: (m: FromPage) => void = () => {};
+  let emit: (e: IrisEvent) => void = () => {};
+  const sent: ToPage[] = [];
+  const iris = {
+    on: (cb: typeof emit) => void (emit = cb),
+    start: vi.fn(), stop: vi.fn(), audio: vi.fn(), avatar: vi.fn(), sign: vi.fn(), hushAvatar: vi.fn(),
+    avatarStream: {} as MediaStream,
+    close: vi.fn((reason = 'hung-up') => emit({ type: 'state', state: 'ended', reason })),
+  };
+  const say = vi.fn(over.say ?? (async () => new ArrayBuffer(8)));
+  const feedback = vi.fn();
+  const connect = vi.fn(() => iris as unknown as IrisSession);
+  const c = new Controller({
+    port: { post: (m) => void sent.push(m as ToPage), listen: (cb) => ((fromPage = cb), () => {}) },
+    connect, say, feedback,
+  });
+  c.start();
+  emit({ type: 'state', state: 'ready' });
+  fromPage({ t: 'listening', via: over.via ?? 'recognition', on: true });
+  return {
+    c, iris, say, sent, feedback, connect,
+    page: (m: FromPage) => fromPage(m),
+    emit: (e: IrisEvent) => emit(e),
+    said: () => sent.filter((m) => m.t === 'say'),
+    signed(...texts: string[]) {
+      c.begin();
+      c.finish();
+      emit({ type: 'done', item: `i${Math.random()}`, segments: texts.map((text, i) => ({ id: `s${i}`, text, status: 'final' })) });
+    },
+  };
+}
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+test('arms the page, and keeps the avatar quiet unless it is on', () => {
+  const s = setup();
+  expect(s.sent[0]).toEqual({ t: 'arm', on: true });
+  expect(s.iris.avatar).toHaveBeenLastCalledWith(false);
+});
+
+test('a site with its own recogniser gets text, and no voice is made', async () => {
+  const s = setup();
+  s.signed('Where is my order?');
+  expect(s.said()).toEqual([]);
+  await s.c.send();
+  expect(s.said()).toEqual([{ t: 'say', id: 'turn-1', text: 'Where is my order?' }]);
+  expect(s.say).not.toHaveBeenCalled();
+  s.page({ t: 'said', id: 'turn-1', ok: true });
+  expect(s.c.state.turn.log).toEqual([{ who: 'you', text: 'Where is my order?' }]);
+});
+
+test('a site with a microphone gets the voice', async () => {
+  const s = setup({ via: 'microphone' });
+  s.signed('Where is my order?');
+  await s.c.send();
+  expect(s.said()[0]).toMatchObject({ text: 'Where is my order?', audio: expect.any(ArrayBuffer) });
+});
+
+test('no voice, no lost turn', async () => {
+  const s = setup({ via: 'microphone', say: async () => Promise.reject(new Error('down')) });
+  s.signed('Where is my order?');
+  await s.c.send();
+  expect(s.c.state).toMatchObject({ voiceFailed: true, turn: { phase: 'checking', draft: 'Where is my order?' } });
+});
+
+test('nothing is sent twice', async () => {
+  const s = setup();
+  s.signed('Yes.');
+  await Promise.all([s.c.send(), s.c.send()]);
+  expect(s.said()).toHaveLength(1);
+});
+
+test('detected signing starts reading with the frames from before it was detected', () => {
+  const s = setup();
+  s.emit({ type: 'activity', signing: true });
+  expect(s.iris.start).toHaveBeenCalledWith(75);
+  expect(s.sent).toContainEqual({ t: 'activity', signing: true });
+  s.emit({ type: 'activity', signing: false });
+  expect(s.iris.stop).toHaveBeenCalledOnce();
+});
+
+test('a person who started by hand also ends by hand', () => {
+  const s = setup();
+  s.c.begin();
+  s.emit({ type: 'activity', signing: true });
+  s.emit({ type: 'activity', signing: false });
+  expect(s.iris.start).toHaveBeenCalledOnce();
+  expect(s.iris.stop).not.toHaveBeenCalled();
+  s.c.finish();
+  expect(s.iris.stop).toHaveBeenCalledOnce();
+});
+
+test('Flow sends a finished turn by itself after a moment, and only once', async () => {
+  const s = setup();
+  s.c.setMode('flow');
+  s.signed('Yes.');
+  await vi.advanceTimersByTimeAsync(2_300);
+  expect(s.said()).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(600);
+  expect(s.said()).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(s.said()).toHaveLength(1);
+});
+
+test('Flow can be stopped by holding, editing or signing on', async () => {
+  for (const act of [(c: Controller) => c.hold(), (c: Controller) => c.edit('No.'), (c: Controller) => c.begin()]) {
+    const s = setup();
+    s.c.setMode('flow');
+    s.signed('Yes.');
+    act(s.c);
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(s.said()).toHaveLength(0);
+  }
+});
+
+test('invented or empty text is never sent, not even in Flow', async () => {
+  for (const texts of [[], ['Captioned by aslcaptions.com']]) {
+    const s = setup();
+    s.c.setMode('flow');
+    s.signed(...texts);
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(s.said()).toHaveLength(0);
+    expect(s.c.state.turn.missed).toBe(true);
+  }
+});
+
+test('Flow waits for a site that stopped listening', async () => {
+  const s = setup();
+  s.c.setMode('flow');
+  s.signed('Yes.');
+  s.page({ t: 'listening', via: 'recognition', on: false });
+  await vi.advanceTimersByTimeAsync(6_000);
+  expect(s.said()).toHaveLength(0);
+  s.page({ t: 'listening', via: 'recognition', on: true });
+  await vi.advanceTimersByTimeAsync(400);
+  expect(s.said()).toHaveLength(1);
+});
+
+test('a voice agent left waiting hears one line, shown on screen too', async () => {
+  const s = setup({ via: 'microphone' });
+  s.c.begin();
+  await vi.advanceTimersByTimeAsync(4_600);
+  expect(s.said()).toEqual([expect.objectContaining({ id: 'wait-1', text: WAITING_LINE })]);
+  expect(s.c.state.turn.log).toEqual([{ who: 'soundproof', text: WAITING_LINE }]);
+  expect(s.c.state.turn.phase).toBe('signing');
+});
+
+test('the waiting line stays out of a site that takes text', async () => {
+  const s = setup();
+  s.c.begin();
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(s.said()).toHaveLength(0);
+});
+
+test('the reply is written down, and signed when the avatar is on', () => {
+  const s = setup();
+  s.c.setAvatar(true);
+  s.page({ t: 'reply', id: 'spoken-1', text: 'It ships tomorrow.' });
+  expect(s.iris.sign).toHaveBeenCalledWith('It ships tomorrow.');
+  expect(s.c.state.turn.log).toEqual([{ who: 'site', text: 'It ships tomorrow.', id: 'spoken-1' }]);
+  expect(s.c.state.turn.phase).toBe('reading');
+});
+
+test('starting to sign stops the avatar', () => {
+  const s = setup();
+  s.c.setAvatar(true);
+  s.emit({ type: 'avatar', signing: true });
+  s.c.begin();
+  expect(s.iris.hushAvatar).toHaveBeenCalledOnce();
+});
+
+test('a reading that never arrives ends as not readable', async () => {
+  const s = setup();
+  s.c.begin();
+  s.c.finish();
+  await vi.advanceTimersByTimeAsync(10_500);
+  expect(s.c.state.turn).toMatchObject({ phase: 'ready', missed: true });
+});
+
+test('an unused call closes itself, and signing opens a new one', async () => {
+  const s = setup();
+  await vi.advanceTimersByTimeAsync(61_000);
+  expect(s.iris.close).toHaveBeenCalledWith('idle');
+  expect(s.c.state).toMatchObject({ call: 'ended', reason: 'idle' });
+  s.c.begin();
+  expect(s.connect).toHaveBeenCalledTimes(2);
+  s.emit({ type: 'state', state: 'ready' });
+  expect(s.iris.start).toHaveBeenCalledOnce();
+});
+
+test('losing the call keeps the English that was already read', () => {
+  const s = setup();
+  s.signed('Where is my order?');
+  s.emit({ type: 'state', state: 'ended', reason: 'network' });
+  expect(s.c.state).toMatchObject({ call: 'ended', reason: 'network', turn: { phase: 'checking', draft: 'Where is my order?' } });
+});
+
+test('corrections leave the machine only when the person allows it', async () => {
+  const s = setup();
+  s.signed('Two pizza.');
+  s.c.edit('Two pizzas.');
+  await s.c.send();
+  expect(s.feedback).not.toHaveBeenCalled();
+  s.page({ t: 'said', id: 'turn-1', ok: true });
+  s.c.shareCorrections = true;
+  s.signed('Two pizza.');
+  s.c.edit('Two pizzas.');
+  await s.c.send();
+  expect(s.feedback).toHaveBeenCalledWith('s0', 'Two pizzas.');
+});

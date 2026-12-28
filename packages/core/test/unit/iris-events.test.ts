@@ -1,0 +1,38 @@
+import { readEvent } from '../../src/iris-events';
+import { raiseStartBitrate } from '../../src/iris';
+
+test('reads a live update and a result the way the API sends them', () => {
+  expect(readEvent({ type: 'slr.transcript.delta', item_id: 'i', model: 'iris.5.glance', text: 'a b', segments: [{ id: 's1', start: 0, end: 1, status: 'final', text: 'a' }, { id: 's2', start: 1, end: 2, status: 'tentative', text: 'b' }] })).toEqual({
+    type: 'delta', item: 'i', segments: [{ id: 's1', text: 'a', status: 'final' }, { id: 's2', text: 'b', status: 'tentative' }],
+  });
+  expect(readEvent({ type: 'slr.transcript.done', item_id: 'i', confidence: 0.6, text: 'Hi.', segments: [{ id: 's1', start: 0, end: 1, text: 'Hi.' }] })).toEqual({
+    type: 'done', item: 'i', segments: [{ id: 's1', text: 'Hi.', status: 'final' }],
+  });
+});
+
+test('an update without segments still has its text', () => {
+  expect(readEvent({ type: 'slr.transcript.delta', item_id: 'i', text: 'Hi', segments: [] })).toMatchObject({ segments: [{ text: 'Hi', status: 'tentative' }] });
+});
+
+test('nothing recognised is an empty result, not an error', () => {
+  expect(readEvent({ type: 'slr.transcript.done', item_id: 'i', confidence: null, text: '', segments: [] })).toEqual({ type: 'done', item: 'i', segments: [] });
+});
+
+test.each([
+  [{ type: 'session.waiting', queue_position: 2 }, { type: 'state', state: 'waiting', position: 2 }],
+  [{ type: 'session.admitted', session: {} }, { type: 'state', state: 'ready' }],
+  [{ type: 'session.ended', reason: 'hung_up' }, { type: 'state', state: 'ended', reason: 'hung-up' }],
+  [{ type: 'session.ended', reason: 'expired' }, { type: 'state', state: 'ended', reason: 'time' }],
+  [{ type: 'session.ended', reason: 'worker_error' }, { type: 'state', state: 'ended', reason: 'server' }],
+  [{ type: 'error', fatal: true, error: { code: 'insufficient_credits' } }, { type: 'state', state: 'ended', reason: 'budget' }],
+  [{ type: 'error', error: { code: 'invalid_event' } }, null],
+  [{ type: 'sign_activity_detection.activity', state: 'signing' }, { type: 'activity', signing: true }],
+  [{ type: 'slr.started' }, null],
+])('%j', (raw, want) => expect(readEvent(raw)).toEqual(want));
+
+test('the start bitrate is raised for video only', () => {
+  const sdp = ['a=rtpmap:111 opus/48000/2', 'a=fmtp:111 minptime=10', 'a=rtpmap:102 H264/90000', 'a=fmtp:102 packetization-mode=1', ''].join('\r\n');
+  const out = raiseStartBitrate(sdp);
+  expect(out).toContain('a=fmtp:111 minptime=10\r\n');
+  expect(out).toContain('a=fmtp:102 packetization-mode=1;x-google-min-bitrate=600;x-google-start-bitrate=1800');
+});

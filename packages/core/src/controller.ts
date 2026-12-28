@@ -1,0 +1,320 @@
+import { Floor } from './floor';
+import type { IrisSession } from './iris';
+import type { EndReason, IrisEvent } from './iris-events';
+import type { FromPage, Port, ToPage, Via } from './protocol';
+import { blank, reduce, type Turn, type TurnEvent } from './turn';
+
+export const WAITING_LINE = 'One moment, please. I am still signing.';
+
+export interface ControllerOptions {
+  port: Port;
+  connect(): IrisSession;
+  /** Text to speech, for sites that take a microphone. */
+  say(text: string): Promise<ArrayBuffer>;
+  /** Sends a correction back to Sign-Speak. Only called while the person has that switched on. */
+  feedback?(segmentId: string, correction: string): void;
+  waitingLine?: string;
+}
+
+export interface ControllerState {
+  turn: Turn;
+  call: 'off' | 'connecting' | 'waiting' | 'ready' | 'ended';
+  position: number | null;
+  reason: EndReason | null;
+  site: { url: string; title: string; midCall: boolean } | null;
+  via: Via | null;
+  mode: 'check' | 'flow';
+  avatar: boolean;
+  avatarSigning: boolean;
+  /** Frames are being read right now. */
+  reading: boolean;
+  /** Since when the site has been kept waiting, for the on-screen note. */
+  heldSince: number | null;
+  /** Flow mode: when the finished turn goes out unless it is stopped. */
+  sendAt: number | null;
+  /** The voice for the microphone could not be made. */
+  voiceFailed: boolean;
+}
+
+const IDLE_MS = 60_000;
+const MAX_CALL_MS = 8 * 60_000;
+const FLOW_DELAY_MS = 2_500;
+/** A reading that never comes back must not leave the person waiting. */
+const RESULT_MS = 10_000;
+/** Detection takes a couple of seconds; these frames are what the person signed meanwhile. */
+const DETECT_PREROLL = 75;
+
+export class Controller {
+  state: ControllerState = {
+    turn: blank(), call: 'off', position: null, reason: null, site: null, via: null, mode: 'check',
+    avatar: false, avatarSigning: false, reading: false, heldSince: null, sendAt: null, voiceFailed: false,
+  };
+  /** Off by default: corrections leave the machine. */
+  shareCorrections = false;
+
+  #o: ControllerOptions;
+  #subs = new Set<() => void>();
+  #iris: IrisSession | undefined;
+  #floor: Floor;
+  #line: string;
+  #lineAudio: Promise<ArrayBuffer> | undefined;
+  #stopPort: () => void;
+  #timer: ReturnType<typeof setInterval>;
+  #n = 0;
+  #startedAt = 0;
+  #activeAt = 0;
+  #manual = false;
+  #resultBy: number | null = null;
+  #beginWhenReady = false;
+
+  constructor(o: ControllerOptions) {
+    this.#o = o;
+    this.#line = o.waitingLine ?? WAITING_LINE;
+    this.#floor = new Floor({ quietMs: 4_000, maxPerTurn: 3, line: this.#line });
+    this.#stopPort = o.port.listen((m: FromPage) => this.#fromPage(m));
+    this.#timer = setInterval(() => this.#tick(), 200);
+  }
+
+  subscribe(cb: () => void): () => void {
+    this.#subs.add(cb);
+    return () => void this.#subs.delete(cb);
+  }
+
+  get avatarStream(): MediaStream | null {
+    return this.#iris?.avatarStream ?? null;
+  }
+
+  /** Opens the call to Sign-Speak and arms the page. */
+  start() {
+    if (this.state.call !== 'off' && this.state.call !== 'ended') return;
+    this.#startedAt = this.#activeAt = Date.now();
+    this.#set({ call: 'connecting', reason: null, position: null });
+    const iris = (this.#iris = this.#o.connect());
+    iris.on((e) => this.#iris === iris && this.#fromIris(e));
+    this.#post({ t: 'arm', on: true });
+  }
+
+  /** The person says they are about to sign. Works while the call is still being set up. */
+  begin(preroll = 0) {
+    if (this.state.call !== 'ready') {
+      this.#beginWhenReady = true;
+      return this.start();
+    }
+    if (this.state.reading || this.state.turn.phase === 'saying') return;
+    this.#manual = preroll === 0;
+    this.#resultBy = null;
+    if (this.state.avatarSigning) this.#iris!.hushAvatar();
+    this.#iris!.start(preroll);
+    this.#set({ reading: true, sendAt: null });
+    this.#apply({ t: 'signing' });
+    this.#post({ t: 'activity', signing: true });
+  }
+
+  /** The person says they are done signing. The result follows. */
+  finish() {
+    this.#beginWhenReady = false;
+    if (!this.state.reading) return;
+    this.#iris!.stop();
+    this.#resultBy = Date.now() + RESULT_MS;
+    this.#set({ reading: false });
+    this.#apply({ t: 'idle' });
+  }
+
+  edit(text: string) {
+    this.#set({ sendAt: null });
+    this.#apply({ t: 'edit', text });
+  }
+
+  /** Drops the turn, whether it is still being signed or already read. */
+  again() {
+    if (this.state.reading) this.#iris?.stop();
+    this.#resultBy = null;
+    this.#set({ reading: false, sendAt: null });
+    this.#apply({ t: 'again' });
+    this.#post({ t: 'activity', signing: false });
+  }
+
+  /** Flow mode: keep the turn on screen instead of sending it. */
+  hold() {
+    this.#set({ sendAt: null });
+  }
+
+  /** The reply has been read. */
+  read() {
+    if (this.state.avatarSigning) this.#iris?.hushAvatar();
+    this.#apply({ t: 'read' });
+  }
+
+  async send() {
+    const before = this.state.turn;
+    this.#apply({ t: 'send' });
+    const t = this.state.turn;
+    if (t === before || t.phase !== 'saying') return;
+    this.#set({ sendAt: null, voiceFailed: false });
+    if (t.edited) this.#correct(t);
+    const text = t.draft.trim();
+    const id = `turn-${++this.#n}`;
+    try {
+      const audio = this.state.via === 'microphone' ? await this.#o.say(text) : undefined;
+      this.#post({ t: 'say', id, text, ...(audio && { audio }) });
+    } catch {
+      this.#set({ voiceFailed: true });
+      this.#apply({ t: 'said', ok: false });
+    }
+  }
+
+  setMode(mode: 'check' | 'flow') {
+    this.#set({ mode, sendAt: null });
+  }
+
+  setAvatar(on: boolean) {
+    this.#set({ avatar: on });
+    if (this.state.call === 'ready') this.#iris!.avatar(on);
+  }
+
+  dispose() {
+    clearInterval(this.#timer);
+    this.#post({ t: 'arm', on: false });
+    this.#stopPort();
+    this.#iris?.close();
+    this.#subs.clear();
+  }
+
+  #correct(t: Turn) {
+    // One phrase in, one phrase out: anything else can't be pinned to what was signed.
+    if (this.shareCorrections && t.segments.length === 1 && t.segments[0]!.text !== t.draft.trim())
+      this.#o.feedback?.(t.segments[0]!.id, t.draft.trim());
+  }
+
+  #fromPage(m: FromPage) {
+    switch (m.t) {
+      case 'hello':
+        this.#set({ site: { url: m.url, title: m.title, midCall: m.midCall } });
+        // A page that reloaded has lost our stand-ins' state; switch them on again.
+        if (this.state.call !== 'off' && this.state.call !== 'ended' && !m.midCall && !this.state.site) this.#post({ t: 'arm', on: true });
+        break;
+      case 'listening':
+        if (m.on || m.via === this.state.via) {
+          this.#set({ via: m.on ? m.via : this.state.via });
+          this.#apply({ t: 'site-listening', on: m.on });
+        }
+        if (m.on && m.via === 'microphone') void this.#waitingAudio().catch(() => {});
+        break;
+      case 'said':
+        if (m.id.startsWith('turn-')) this.#apply({ t: 'said', ok: m.ok });
+        this.#activeAt = Date.now();
+        break;
+      case 'reply':
+        this.#apply({ t: 'reply', id: m.id, text: m.text });
+        if (this.state.avatar) this.#iris?.sign(m.text);
+        break;
+      case 'audio':
+        this.#iris?.audio(new Int16Array(m.pcm), m.rate);
+        break;
+      case 'speaking':
+        this.#apply({ t: 'site-speaking', on: m.on });
+    }
+  }
+
+  #fromIris(e: IrisEvent) {
+    switch (e.type) {
+      case 'state':
+        if (e.state === 'ended') {
+          this.#iris = undefined;
+          this.#beginWhenReady = false;
+          this.#set({ call: 'ended', reason: e.reason, reading: false, avatarSigning: false });
+          if (this.#resultBy || this.state.turn.phase === 'signing') this.#apply({ t: 'done', item: 'none', segments: [] });
+          this.#resultBy = null;
+          return;
+        }
+        this.#set({ call: e.state, position: e.state === 'waiting' ? (e.position ?? null) : null });
+        if (e.state === 'ready') {
+          // Left alone, the avatar signs everything it hears and is billed for it.
+          this.#iris!.avatar(this.state.avatar);
+          if (this.#beginWhenReady) this.begin();
+          this.#beginWhenReady = false;
+        }
+        break;
+      case 'activity':
+        this.#activeAt = Date.now();
+        if (e.signing) this.begin(DETECT_PREROLL);
+        else if (!this.#manual) this.finish();
+        break;
+      case 'delta': {
+        this.#activeAt = Date.now();
+        this.#apply({ t: 'delta', item: e.item, segments: e.segments });
+        const { settled, live, phase } = this.state.turn;
+        if (this.state.mode === 'flow' && phase === 'signing' && settled) this.#post({ t: 'interim', text: `${settled} ${live}`.trim() });
+        break;
+      }
+      case 'done': {
+        this.#activeAt = Date.now();
+        this.#resultBy = null;
+        this.#apply({ t: 'done', item: e.item, segments: e.segments });
+        const { phase, missed } = this.state.turn;
+        if (this.state.mode === 'flow' && phase === 'checking' && !missed) this.#set({ sendAt: Date.now() + FLOW_DELAY_MS });
+        if (phase === 'ready') this.#post({ t: 'activity', signing: false });
+        break;
+      }
+      case 'heard':
+        this.#activeAt = Date.now();
+        this.#apply({ t: 'reply', id: e.id, text: e.text });
+        break;
+      case 'avatar':
+        this.#set({ avatarSigning: e.signing });
+    }
+  }
+
+  #waitingAudio(): Promise<ArrayBuffer> {
+    this.#lineAudio ??= this.#o.say(this.#line).catch((e) => {
+      this.#lineAudio = undefined;
+      throw e;
+    });
+    return this.#lineAudio;
+  }
+
+  #tick() {
+    const now = Date.now();
+    const { turn, via, call, sendAt } = this.state;
+    if (call !== 'off') {
+      const line = this.#floor.tick({ phase: turn.phase, siteSpeaking: turn.siteSpeaking, siteListening: turn.siteListening, via, now });
+      if (line)
+        void this.#waitingAudio().then(
+          (audio) => {
+            // The person may have sent the turn while the audio was being made.
+            const p = this.state.turn.phase;
+            if (p === 'saying' || p === 'ready') return;
+            this.#post({ t: 'say', id: `wait-${++this.#n}`, text: line, audio });
+            this.#apply({ t: 'waited', text: line });
+          },
+          () => this.#set({ voiceFailed: true }),
+        );
+    }
+    const held = turn.siteListening && !turn.siteSpeaking && (turn.phase === 'signing' || turn.phase === 'checking');
+    if (held !== (this.state.heldSince !== null)) this.#set({ heldSince: held ? now : null });
+    if (sendAt !== null && now >= sendAt && turn.siteListening) void this.send();
+    if (this.#resultBy !== null && now >= this.#resultBy) {
+      this.#resultBy = null;
+      this.#apply({ t: 'done', item: 'none', segments: [] });
+    }
+    if (this.#iris && call === 'ready') {
+      if (now - this.#startedAt > MAX_CALL_MS) this.#iris.close('time');
+      else if (now - this.#activeAt > IDLE_MS && !this.state.reading) this.#iris.close('idle');
+    }
+  }
+
+  #post(m: ToPage) {
+    // The waiting line is said many times, so its audio is copied, not handed over.
+    this.#o.port.post(m);
+  }
+
+  #apply(e: TurnEvent) {
+    const turn = reduce(this.state.turn, e);
+    if (turn !== this.state.turn) this.#set({ turn });
+  }
+
+  #set(p: Partial<ControllerState>) {
+    this.state = { ...this.state, ...p };
+    for (const cb of this.#subs) cb();
+  }
+}
