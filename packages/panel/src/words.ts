@@ -25,6 +25,7 @@ export function guide(s: ControllerState, site: string, tooDark: boolean): strin
   if (s.call === 'ready' && s.weakLink) return 'Your connection is thin right now, so signing may be misread. Move closer to the router or close other calls.';
   if (s.call === 'ready' && tooDark) return "It's dark where you are. Turn on a light in front of you so your hands stand out.";
   if (s.sendAt !== null) return 'Sending in a moment.';
+  if (turn.phase === 'saying' && turn.siteSpeaking) return `As soon as ${site} stops talking.`;
   if (turn.phase === 'checking')
     return turn.missed
       ? "I couldn't read the last part. Sign it again, or send what is here."

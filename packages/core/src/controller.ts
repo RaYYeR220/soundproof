@@ -86,6 +86,11 @@ export class Controller {
   #beginWhenReady = false;
   /** The waiting line the site is hearing right now. */
   #lineId: string | null = null;
+  /**
+   * Until when the agent may still be answering our waiting line. Whatever is said before that is heard as
+   * part of the line: a real agent told somebody to take their time and never took in what they asked.
+   */
+  #lineAnswerBy: number | null = null;
   /** Hands went up at this moment and have not come down. */
   #handsUp: number | null = null;
   /** A reading the person threw away before it had a name. Its result is still on the way. */
@@ -215,6 +220,7 @@ export class Controller {
     const id = `turn-${this.#turnId}`;
     try {
       const audio = this.state.via === 'microphone' ? await this.#o.say(text) : undefined;
+      if (audio) await this.#gap();
       // The site may have hung up while the voice was being made.
       if (!this.state.turn.siteListening) return this.#apply({ t: 'said', ok: false });
       this.#sayingBy = Date.now() + 20_000 + text.length * 120;
@@ -240,6 +246,13 @@ export class Controller {
     this.#stopPort();
     this.#iris?.close();
     this.#subs.clear();
+  }
+
+  /** Waits for a gap: the site has finished talking and has answered our line. Nobody waits longer than ten seconds. */
+  async #gap() {
+    const until = Date.now() + 10_000;
+    const busy = () => this.state.turn.siteSpeaking || this.#lineId !== null || this.#lineAnswerBy !== null;
+    while (busy() && Date.now() < until && this.state.turn.siteListening) await new Promise((r) => setTimeout(r, 100));
   }
 
   #said(ok: boolean) {
@@ -287,7 +300,10 @@ export class Controller {
         break;
       case 'said':
         if (m.id === `turn-${this.#turnId}`) this.#said(m.ok);
-        if (m.id === this.#lineId) this.#lineId = null;
+        if (m.id === this.#lineId) {
+          this.#lineId = null;
+          this.#lineAnswerBy = m.ok ? Date.now() + 5_000 : null;
+        }
         this.#activeAt = Date.now();
         break;
       case 'reply':
@@ -303,6 +319,7 @@ export class Controller {
           this.#talks = true;
           if (this.state.via === 'microphone') void this.#waitingAudio().catch(() => {});
         }
+        if (this.#lineAnswerBy !== null) this.#lineAnswerBy = m.on ? Date.now() + 8_000 : null;
         this.#apply({ t: 'site-speaking', on: m.on });
     }
   }
@@ -407,6 +424,7 @@ export class Controller {
     }
     const held = turn.siteListening && !turn.siteSpeaking && (turn.phase === 'signing' || turn.phase === 'checking');
     if (held !== (this.state.heldSince !== null)) this.#set({ heldSince: held ? now : null });
+    if (this.#lineAnswerBy !== null && now >= this.#lineAnswerBy) this.#lineAnswerBy = null;
     if (this.#unwanted !== null && now >= this.#unwanted) this.#unwanted = null;
     if (this.#sayingBy !== null && now >= this.#sayingBy) this.#said(false);
     if (sendAt !== null && now >= sendAt && turn.siteListening) void this.send();

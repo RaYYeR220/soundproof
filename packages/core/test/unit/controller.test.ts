@@ -332,6 +332,47 @@ test('a site that hangs up while the voice is being made gets nothing, and the t
   expect(s.c.state.turn).toMatchObject({ phase: 'checking', draft: 'Where is my order?' });
 });
 
+test('text sent during the waiting line waits until the agent has answered the line', async () => {
+  const s = setup({ via: 'microphone' });
+  s.signed('My internet stopped.');
+  await vi.advanceTimersByTimeAsync(5_400);
+  expect(s.waits()).toHaveLength(1);
+  void s.c.send();
+  await vi.advanceTimersByTimeAsync(1_000);
+  s.page({ t: 'said', id: 'wait-1', ok: true });
+  await vi.advanceTimersByTimeAsync(1_500);
+  s.page({ t: 'speaking', on: true });
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(s.said()).toHaveLength(0);
+  s.page({ t: 'speaking', on: false });
+  await vi.advanceTimersByTimeAsync(200);
+  expect(s.said()).toHaveLength(1);
+});
+
+test('an agent that never answers the line does not hold the text back for long', async () => {
+  const s = setup({ via: 'microphone' });
+  s.signed('My internet stopped.');
+  await vi.advanceTimersByTimeAsync(5_400);
+  s.page({ t: 'said', id: 'wait-1', ok: true });
+  void s.c.send();
+  await vi.advanceTimersByTimeAsync(4_000);
+  expect(s.said()).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(1_500);
+  expect(s.said()).toHaveLength(1);
+});
+
+test('nothing is said over an agent that is talking', async () => {
+  const s = setup({ via: 'microphone' });
+  s.signed('My internet stopped.');
+  s.page({ t: 'speaking', on: true });
+  void s.c.send();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(s.said()).toHaveLength(0);
+  s.page({ t: 'speaking', on: false });
+  await vi.advanceTimersByTimeAsync(200);
+  expect(s.said()).toHaveLength(1);
+});
+
 test('a site that never confirms does not hold the text forever', async () => {
   const s = setup();
   s.signed('Hello?');
