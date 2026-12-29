@@ -16,7 +16,7 @@ Notes for the people who build it, from building Soundproof with it in the last 
 3. **A canvas source with VP8 returns nothing at all.** Five runs out of five, silently. The same canvas over H.264 worked both times we tried, and so did a webcam over VP8.
 4. **An unfinished speech item swallows the next one.** When an `asr.transcript` item never got its `done`, speech eleven seconds later arrived under the same `item_id` and replaced its text. We tell them apart by the gap in `start`.
 5. **`asr` with `slg` signs everything it hears, unasked.** It makes sense for a counter kiosk. It surprised us, because the avatar bills by the minute. `slg.disable` right after admission fixes it. A session option would be kinder.
-6. **Weak video produces confident sentences.** We saw "Captioned by aslcaptions.com" and "Hello, everyone!" from clips that said neither. We filter the known ones and never send live text, but a "nothing readable" result would be more honest.
+6. **Weak video produces confident sentences.** We saw "Captioned by aslcaptions.com" and "Hello, everyone!" from clips that said neither. We filter the known ones and never send unfinished text, but a "nothing readable" result would be more honest.
 7. **Realtime has no `hint`.** In batch mode a hint fixed "round" to "router" for us. In a support call we know what the site just asked, which is the best hint there is.
 8. **A browser that crashes keeps its place.** Two live sessions fit in an account. After our test browsers were killed without hanging up, new calls waited more than 30 seconds for a place. A shorter timeout after the connection dies would help small teams.
 

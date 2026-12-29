@@ -64,6 +64,8 @@ export class Controller {
   };
   /** Whether voice agents are asked to wait while the person signs, checks or reads. */
   askToWait = true;
+  /** The person is correcting the text. Hands on a keyboard are not signing. */
+  typing = false;
   /** Off by default: corrections leave the machine. */
   shareCorrections = false;
 
@@ -76,6 +78,7 @@ export class Controller {
   #stopPort: () => void;
   #timer: ReturnType<typeof setInterval>;
   #n = 0;
+  #turnId = 0;
   #startedAt = 0;
   #activeAt = 0;
   #stoppedAt = 0;
@@ -83,6 +86,12 @@ export class Controller {
   #beginWhenReady = false;
   /** The waiting line the site is hearing right now. */
   #lineId: string | null = null;
+  /** Hands went up at this moment and have not come down. */
+  #handsUp: number | null = null;
+  /** A reading the person threw away before it had a name. Its result is still on the way. */
+  #unwanted: number | null = null;
+  /** Until when the site has to have taken the text. */
+  #sayingBy: number | null = null;
   #weakFor = 0;
   /** What the site is listening with. Some open the microphone only to draw a level meter next to their recogniser. */
   #ears = new Set<Via>();
@@ -176,6 +185,7 @@ export class Controller {
       this.#iris?.stop();
       this.#stoppedAt = Date.now();
     }
+    if (this.state.reading || this.#resultBy !== null) this.#unwanted = Date.now() + RESULT_MS;
     this.#resultBy = null;
     this.#set({ reading: false, sendAt: null });
     this.#apply({ t: 'again' });
@@ -201,9 +211,13 @@ export class Controller {
     this.#set({ sendAt: null, voiceFailed: false });
     this.#correct(t);
     const text = t.draft.trim();
-    const id = `turn-${++this.#n}`;
+    this.#turnId = ++this.#n;
+    const id = `turn-${this.#turnId}`;
     try {
       const audio = this.state.via === 'microphone' ? await this.#o.say(text) : undefined;
+      // The site may have hung up while the voice was being made.
+      if (!this.state.turn.siteListening) return this.#apply({ t: 'said', ok: false });
+      this.#sayingBy = Date.now() + 20_000 + text.length * 120;
       this.#post({ t: 'say', id, text, ...(audio && { audio }) });
     } catch {
       this.#set({ voiceFailed: true });
@@ -228,6 +242,18 @@ export class Controller {
     this.#subs.clear();
   }
 
+  #said(ok: boolean) {
+    this.#sayingBy = null;
+    this.#apply({ t: 'said', ok });
+    // Somebody quick is already signing the next thing. Go back to where their hands went up.
+    if (this.#handsUp !== null && !this.state.reading) this.#begin(this.#frames(Date.now() - this.#handsUp + DETECT_LAG_MS, 3_000), false);
+  }
+
+  /** Camera frames in the last `ms`, but never further back than the last stop. */
+  #frames(ms: number, most: number) {
+    return Math.round((Math.min(ms, most, Date.now() - this.#stoppedAt) / 1000) * (this.#o.fps ?? 30));
+  }
+
   #open() {
     return this.state.call !== 'off' && this.state.call !== 'ended';
   }
@@ -247,7 +273,7 @@ export class Controller {
           this.#talks = false;
           this.#apply({ t: 'site-listening', on: false });
           this.#apply({ t: 'site-speaking', on: false });
-          this.#apply({ t: 'said', ok: false });
+          if (this.state.turn.phase === 'saying') this.#said(false);
           this.#lineId = null;
           this.#post({ t: 'arm', on: true });
         }
@@ -260,7 +286,7 @@ export class Controller {
         this.#apply({ t: 'site-listening', on: this.#ears.size > 0 });
         break;
       case 'said':
-        if (m.id.startsWith('turn-')) this.#apply({ t: 'said', ok: m.ok });
+        if (m.id === `turn-${this.#turnId}`) this.#said(m.ok);
         if (m.id === this.#lineId) this.#lineId = null;
         this.#activeAt = Date.now();
         break;
@@ -292,6 +318,7 @@ export class Controller {
             return;
           }
           this.#beginWhenReady = false;
+          this.#handsUp = this.#unwanted = null;
           this.#weakFor = 0;
           this.#set({ call: 'ended', reason: e.reason, reading: false, avatarSigning: false, weakLink: false });
           if (this.#resultBy || this.state.turn.phase === 'signing') this.#apply({ t: 'done', item: 'none', segments: [] });
@@ -300,6 +327,8 @@ export class Controller {
         }
         this.#set({ call: e.state, position: e.state === 'waiting' ? (e.position ?? null) : null });
         if (e.state === 'ready') {
+          // Time spent in line is not time spent idle.
+          this.#startedAt = this.#activeAt = Date.now();
           // Left alone, the avatar signs everything it hears and is billed for it.
           this.#iris!.avatar(this.state.avatar);
           if (this.#beginWhenReady) this.begin();
@@ -308,19 +337,26 @@ export class Controller {
         break;
       case 'activity':
         this.#activeAt = Date.now();
-        // Reading back further than the last stop would repeat the end of the previous phrase.
-        if (e.signing) this.#begin(Math.round((Math.min(DETECT_LAG_MS, Date.now() - this.#stoppedAt) / 1000) * (this.#o.fps ?? 30)), false);
-        else if (!this.state.manual) this.finish();
+        if (e.signing) {
+          if (this.typing) break;
+          this.#handsUp = Date.now();
+          this.#begin(this.#frames(DETECT_LAG_MS, DETECT_LAG_MS), false);
+          break;
+        }
+        this.#handsUp = null;
+        if (!this.state.manual) this.finish();
         break;
       case 'delta': {
         this.#activeAt = Date.now();
-        this.#apply({ t: 'delta', item: e.item, segments: e.segments });
-        const { settled, live, phase } = this.state.turn;
-        if (this.state.mode === 'flow' && phase === 'signing' && settled) this.#post({ t: 'interim', text: `${settled} ${live}`.trim() });
+        if (this.#unwanted === null) this.#apply({ t: 'delta', item: e.item, segments: e.segments });
         break;
       }
       case 'done': {
         this.#activeAt = Date.now();
+        if (this.#unwanted !== null) {
+          this.#unwanted = null;
+          break;
+        }
         this.#resultBy = null;
         this.#apply({ t: 'done', item: e.item, segments: e.segments });
         const { phase, missed } = this.state.turn;
@@ -371,6 +407,8 @@ export class Controller {
     }
     const held = turn.siteListening && !turn.siteSpeaking && (turn.phase === 'signing' || turn.phase === 'checking');
     if (held !== (this.state.heldSince !== null)) this.#set({ heldSince: held ? now : null });
+    if (this.#unwanted !== null && now >= this.#unwanted) this.#unwanted = null;
+    if (this.#sayingBy !== null && now >= this.#sayingBy) this.#said(false);
     if (sendAt !== null && now >= sendAt && turn.siteListening) void this.send();
     if (this.#resultBy !== null && now >= this.#resultBy) {
       this.#resultBy = null;

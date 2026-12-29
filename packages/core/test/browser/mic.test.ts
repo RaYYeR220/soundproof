@@ -12,7 +12,7 @@ beforeEach(() => {
   heard = [];
   armed = true;
   bus = createMicBus();
-  undo = installMic(window, bus, { active: () => armed }, (on) => heard.push(on));
+  undo = installMic(window, bus, { active: () => armed }, (on) => heard.push(on)).uninstall;
 });
 afterEach(() => undo());
 
@@ -59,7 +59,7 @@ test('cancel stops the phrase and everything queued behind it', async () => {
 test('a camera request in the same call goes to the real camera', async () => {
   const s = await md.getUserMedia({ audio: true, video: true });
   expect(s.getVideoTracks()[0]!.label).toMatch(/fake/i);
-  expect(s.getAudioTracks()[0]!.label).toBe('Soundproof');
+  expect(s.getAudioTracks()[0]!.label).toBe('Microphone');
 });
 
 test('a camera-only request is not touched', async () => {
@@ -78,7 +78,7 @@ test('a refused camera reaches the site as the browser reported it', async () =>
 test('switched off, the site gets the real microphone', async () => {
   armed = false;
   const s = await md.getUserMedia({ audio: true });
-  expect(s.getAudioTracks()[0]!.label).not.toBe('Soundproof');
+  expect(s.getAudioTracks()[0]!.label).not.toBe('Microphone');
   expect(heard).toEqual([]);
 });
 
@@ -97,7 +97,7 @@ test('reports listening from the first stream to the last stopped track, clones 
 
 test('sites that look before they ask find a microphone and a granted permission', async () => {
   const mics = (await md.enumerateDevices()).filter((d) => d.kind === 'audioinput');
-  expect(mics[0]!.label).toBe('Soundproof');
+  expect(mics[0]!.label).toBe('Microphone');
   const p = await navigator.permissions.query({ name: 'microphone' as PermissionName });
   expect(p.state).toBe('granted');
 });
@@ -111,7 +111,7 @@ test('the old callback form works too', async () => {
   const old = (navigator as any).webkitGetUserMedia?.bind(navigator);
   if (!old) return;
   const s = await new Promise<MediaStream>((ok, no) => old({ audio: true }, ok, no));
-  expect(s.getAudioTracks()[0]!.label).toBe('Soundproof');
+  expect(s.getAudioTracks()[0]!.label).toBe('Microphone');
 });
 
 test('uninstall puts the browser functions back', () => {

@@ -10,7 +10,7 @@
     "postinstall": "wxt prepare",
     "typecheck": "wxt prepare && tsc -p .",
     "test": "vitest run --project unit",
-    "test:e2e": "wxt build --mode test && vitest run --project e2e"
+    "test:e2e": "wxt build --mode shipped && wxt build --mode test && vitest run --project e2e"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",

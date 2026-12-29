@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <>
       <main id="main">
-        <Hero proof={`We tried ${compat.rows.length} public sites as they are. ${took.length} took the approved text, Google Search among them.`} />
+        <Hero proof={`We tried ${compat.rows.length} public sites as they are, Google Search among them. ${took.length === compat.rows.length ? `All ${took.length}` : took.length} took the approved text.`} />
 
         <section className={`wrap ${css.how}`} id="how" aria-labelledby="how-title">
           <h2 id="how-title">How it works</h2>
@@ -33,12 +33,12 @@ export default function Home() {
         <section className={css.sites} aria-labelledby="sites-title">
           <div className="wrap">
             <h2 id="sites-title">On sites nobody changed</h2>
-            <p>Voice search, dictation and translation, opened with the Soundproof extension on December 29. This is what each site showed after the text was approved.</p>
+            <p>Voice search, dictation and translation, opened on December 29 with the extension you can download. This is what each site showed after the text was approved.</p>
             <dl>
               {[...took, ...compat.rows.filter((r) => !r.works)].map((r) => (
                 <div key={r.site}>
                   <dt><a href={r.url}>{r.site}</a></dt>
-                  <dd data-works={r.works || undefined}>{r.works ? clean(r.got!) : 'Nothing arrived. We are still finding out why.'}</dd>
+                  <dd data-works={r.works || undefined}>{r.works ? r.got.replace(/\.\.$/, '.') : 'Nothing arrived. We are still finding out why.'}</dd>
                 </div>
               ))}
             </dl>
@@ -83,6 +83,3 @@ soundproof.start();`}</code></pre>
     </>
   );
 }
-
-/** What the page showed, without the parts that were there before. */
-const clean = (s: string) => s.replace(/^Result received: /, '').replace(/^Hello!\s*/, '').replace(/\.\.$/, '.').replace(/\s+/g, ' ').trim();

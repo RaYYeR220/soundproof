@@ -48,6 +48,29 @@ test('one visitor runs out before everybody does', async () => {
   expect((await call('session', {}, { 'x-real-ip': '5.6.7.8' })).status).toBe(200);
 });
 
+test('a visitor who is over their limit does not use up everybody’s', async () => {
+  const { call } = setup();
+  for (let i = 0; i < LIMITS.session.everyone * 2; i++) await call('session');
+  expect((await call('session', {}, { 'x-real-ip': '5.6.7.8' })).status).toBe(200);
+});
+
+test('a request that names no page is not ours', async () => {
+  const { d, fetcher } = setup();
+  const res = await handle('session', new Request('https://soundproof.test/api', { method: 'POST', body: '{}' }), d);
+  expect(res.status).toBe(403);
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+test('two lines in a row from the agent reach the model as one', async () => {
+  const { call, d } = setup();
+  await call('agent', { messages: [{ role: 'user', content: 'Hi.' }, { role: 'assistant', content: 'Hello.' }, { role: 'assistant', content: 'Are you still there?' }, { role: 'user', content: 'Yes.' }] });
+  expect((d.agent as any).mock.calls[0][0]).toEqual([
+    { role: 'user', content: 'Hi.' },
+    { role: 'assistant', content: 'Hello. Are you still there?' },
+    { role: 'user', content: 'Yes.' },
+  ]);
+});
+
 test('the whole demo has a daily limit too', async () => {
   const store = memoryStore();
   await store.add(`session:2026-12-29:all`, LIMITS.session.everyone, 100);
@@ -76,7 +99,7 @@ test('text becomes speech, within limits', async () => {
   expect(res.headers.get('content-type')).toBe('audio/mpeg');
   expect((await res.arrayBuffer()).byteLength).toBe(3);
   expect(JSON.parse(fetcher.mock.calls[0][1].body).input).toBe('Where is my order?');
-  expect((await call('say', { text: 'x'.repeat(401) })).status).toBe(413);
+  expect((await call('say', { text: 'x'.repeat(1_201) })).status).toBe(413);
   expect((await call('say', { text: '  ' })).status).toBe(400);
   expect((await call('say', { text: 5 })).status).toBe(400);
   expect(fetcher).toHaveBeenCalledTimes(1);

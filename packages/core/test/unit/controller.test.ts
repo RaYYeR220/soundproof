@@ -309,6 +309,96 @@ test('a call that hangs while connecting is given up on, and what the person wan
   expect(s.c.state).toMatchObject({ call: 'ready', reading: true });
 });
 
+test('time in line is not time idle, and does not shorten the call', async () => {
+  const s = setup();
+  s.iris.close('hung-up');
+  s.c.start();
+  s.emit({ type: 'state', state: 'waiting', position: 3 });
+  await vi.advanceTimersByTimeAsync(300_000);
+  s.emit({ type: 'state', state: 'ready' });
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(s.c.state.call).toBe('ready');
+});
+
+test('a site that hangs up while the voice is being made gets nothing, and the text stays', async () => {
+  let made = (_: ArrayBuffer) => {};
+  const s = setup({ via: 'microphone', say: (t) => (t.startsWith('One moment') ? Promise.resolve(new ArrayBuffer(8)) : new Promise((ok) => (made = ok))) });
+  s.signed('Where is my order?');
+  void s.c.send();
+  s.page({ t: 'listening', via: 'microphone', on: false });
+  made(new ArrayBuffer(8));
+  await vi.advanceTimersByTimeAsync(10);
+  expect(s.said()).toHaveLength(0);
+  expect(s.c.state.turn).toMatchObject({ phase: 'checking', draft: 'Where is my order?' });
+});
+
+test('a site that never confirms does not hold the text forever', async () => {
+  const s = setup();
+  s.signed('Hello?');
+  await s.c.send();
+  await vi.advanceTimersByTimeAsync(22_000);
+  expect(s.c.state.turn).toMatchObject({ phase: 'checking', draft: 'Hello?' });
+  s.page({ t: 'said', id: 'turn-1', ok: true });
+  expect(s.c.state.turn.phase).toBe('checking');
+});
+
+test('signing that starts while the last text is on its way is read from where the hands went up', async () => {
+  const s = setup();
+  await vi.advanceTimersByTimeAsync(5_000);
+  s.signed('First.');
+  await vi.advanceTimersByTimeAsync(5_000);
+  await s.c.send();
+  s.emit({ type: 'activity', signing: true });
+  expect(s.c.state.reading).toBe(false);
+  await vi.advanceTimersByTimeAsync(1_000);
+  s.page({ t: 'said', id: 'turn-1', ok: true });
+  expect(s.c.state).toMatchObject({ reading: true, manual: false, turn: { phase: 'signing' } });
+  expect(s.iris.start).toHaveBeenLastCalledWith(75);
+});
+
+test('hands that came down again while the text was on its way start nothing', async () => {
+  const s = setup();
+  s.signed('First.');
+  await s.c.send();
+  s.emit({ type: 'activity', signing: true });
+  s.emit({ type: 'activity', signing: false });
+  s.page({ t: 'said', id: 'turn-1', ok: true });
+  expect(s.c.state.reading).toBe(false);
+});
+
+test('starting over before the first guess throws that reading away, also in Flow', async () => {
+  const s = setup();
+  s.c.setMode('flow');
+  s.c.begin();
+  s.c.again();
+  s.emit({ type: 'delta', item: 'late', segments: [{ id: 'x', text: 'Never mind', status: 'tentative' }] });
+  s.emit({ type: 'done', item: 'late', segments: [{ id: 'x', text: 'Never mind.', status: 'final' }] });
+  await vi.advanceTimersByTimeAsync(6_000);
+  expect(s.said()).toHaveLength(0);
+  expect(s.c.state.turn).toMatchObject({ phase: 'ready', draft: '' });
+  s.signed('What I meant.');
+  expect(s.c.state.turn.draft).toBe('What I meant.');
+});
+
+test('hands on the keyboard are not signing', () => {
+  const s = setup();
+  s.signed('Two pizza.');
+  s.c.typing = true;
+  s.emit({ type: 'activity', signing: true });
+  expect(s.c.state).toMatchObject({ reading: false, turn: { phase: 'checking' } });
+  s.c.typing = false;
+  s.emit({ type: 'activity', signing: true });
+  expect(s.c.state.reading).toBe(true);
+});
+
+test('unfinished text never leaves the panel, not even in Flow', () => {
+  const s = setup();
+  s.c.setMode('flow');
+  s.c.begin();
+  s.emit({ type: 'delta', item: 'a', segments: [{ id: 'x', text: 'My internet', status: 'final' }, { id: 'y', text: 'stopped wor', status: 'tentative' }] });
+  expect(JSON.stringify(s.sent)).not.toContain('My internet');
+});
+
 test('losing the call keeps the English that was already read', () => {
   const s = setup();
   s.signed('Where is my order?');

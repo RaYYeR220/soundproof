@@ -14,6 +14,8 @@ export function startPageAgent(w: Window & typeof globalThis, port: Port): () =>
   let armed = false;
   let midCall = false;
   let replies = 0;
+  // Numbers start over when the page reloads; the panel's memory of them doesn't.
+  const load = Math.random().toString(36).slice(2, 8);
   const gate = { active: () => armed };
   const post = (m: FromPage, transfer?: Transferable[]) => port.post(m, transfer);
   const listening = (via: Via) => (on: boolean) => post({ t: 'listening', via, on });
@@ -32,10 +34,11 @@ export function startPageAgent(w: Window & typeof globalThis, port: Port): () =>
     };
 
   const recognition = installRecognition(w, gate, listening('recognition'));
+  const mic = installMic(w, bus, gate, listening('microphone'));
   const undo = [
-    installMic(w, bus, gate, listening('microphone')),
+    mic.uninstall,
     recognition.uninstall,
-    installSpeechTap(w, gate, (text) => post({ t: 'reply', id: `spoken-${++replies}`, text }), (on) => post({ t: 'speaking', on })),
+    installSpeechTap(w, gate, (text) => post({ t: 'reply', id: `spoken-${load}-${++replies}`, text }), (on) => post({ t: 'speaking', on })),
   ];
   const tap = installReplyTap(w, bus);
   tap.onAudio((pcm, rate) => {
@@ -51,12 +54,12 @@ export function startPageAgent(w: Window & typeof globalThis, port: Port): () =>
         armed = m.on;
         if (!armed) bus.cancel();
         hello();
+        // A panel that was closed and opened again finds the call where it was.
+        if (armed && mic.live()) listening('microphone')(true);
+        if (armed && recognition.hub.listening) listening('recognition')(true);
         break;
       case 'activity':
         recognition.hub.activity(m.signing);
-        break;
-      case 'interim':
-        recognition.hub.interim(m.text);
         break;
       case 'hush':
         bus.cancel();
@@ -68,7 +71,7 @@ export function startPageAgent(w: Window & typeof globalThis, port: Port): () =>
       }
       case 'say': {
         let ok = recognition.hub.final(m.text);
-        if (!ok && m.audio) ok = await bus.play(m.audio).then(() => true, () => false);
+        if (!ok && m.audio && mic.live()) ok = await bus.play(m.audio).then(() => true, () => false);
         post({ t: 'said', id: m.id, ok });
       }
     }

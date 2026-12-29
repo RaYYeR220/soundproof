@@ -5,13 +5,17 @@ export interface Gate {
   active(): boolean;
 }
 
-export const DEVICE_LABEL = 'Soundproof';
-const DEVICE_ID = 'soundproof';
+/** Neutral on purpose: what the microphone is called is nobody's hint that somebody signs. */
+const DEVICE_LABEL = 'Microphone';
+const DEVICE_ID = 'default';
+
+/** Every track we handed out, so the reply tap doesn't take the person's own words for an answer. */
+export const ownTracks = new WeakSet<MediaStreamTrack>();
 
 /** Gives the site a microphone that carries approved text as speech. Returns the uninstaller. */
 export function installMic(w: Window & typeof globalThis, bus: MicBus, gate: Gate, on: (listening: boolean) => void) {
   const md = w.MediaDevices?.prototype;
-  if (!md) return () => {};
+  if (!md) return { live: () => false, uninstall: () => {} };
   const native = {
     getUserMedia: md.getUserMedia,
     enumerateDevices: md.enumerateDevices,
@@ -34,6 +38,7 @@ export function installMic(w: Window & typeof globalThis, bus: MicBus, gate: Gat
       clone: { value: () => hand(clone.call(track)) },
     });
     live.add(track);
+    ownTracks.add(track);
     if (live.size === 1) on(true);
     return track;
   }
@@ -75,10 +80,11 @@ export function installMic(w: Window & typeof globalThis, bus: MicBus, gate: Gat
     };
   }
 
-  return () => {
+  const uninstall = () => {
     md.getUserMedia = native.getUserMedia;
     md.enumerateDevices = native.enumerateDevices;
     if (native.query) w.Permissions.prototype.query = native.query;
     if (native.legacy) (w.Navigator.prototype as any).webkitGetUserMedia = native.legacy;
   };
+  return { live: () => live.size > 0, uninstall };
 }

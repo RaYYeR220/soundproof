@@ -4,7 +4,6 @@ import type { Gate } from './mic.ts';
 export interface RecognitionHub {
   /** The person started a turn, or dropped it without sending anything. */
   activity(signing: boolean): void;
-  interim(text: string): void;
   /** Delivers approved text. False when the site was not listening. */
   final(text: string): boolean;
   readonly listening: boolean;
@@ -18,8 +17,7 @@ type Result = Alternative[] & { isFinal: boolean; item(i: number): Alternative }
 type Results = Result[] & { item(i: number): Result };
 
 const withItem = <T>(list: T[]) => Object.assign(list, { item: (i: number) => list[i] });
-const result = (transcript: string, isFinal: boolean): Result =>
-  Object.assign(withItem([{ transcript, confidence: isFinal ? 0.95 : 0.5 }]), { isFinal }) as Result;
+const result = (transcript: string): Result => Object.assign(withItem([{ transcript, confidence: 0.95 }]), { isFinal: true }) as Result;
 
 const EVENTS = [
   'start', 'audiostart', 'soundstart', 'speechstart', 'result', 'nomatch',
@@ -113,16 +111,10 @@ export function installRecognition(
       }
     }
 
-    interim(text: string) {
-      if (!this.interimResults) return;
-      this.speech(true);
-      this.#results([...this.#finals, result(this.#join(text), false)]);
-    }
-
     final(text: string) {
       this.speech(true);
       this.speech(false);
-      const r = result(this.#join(text), true);
+      const r = result(this.#join(text));
       const ends = !this.continuous || this.#state === 'stopping';
       if (ends) this.#audioEnd();
       this.#finals.push(r);
@@ -142,7 +134,7 @@ export function installRecognition(
     }
 
     #results(list: Result[]) {
-      this.#fire('result', { resultIndex: this.#finals.length - (list.at(-1)!.isFinal ? 1 : 0), results: withItem(list) as Results });
+      this.#fire('result', { resultIndex: this.#finals.length - 1, results: withItem(list) as Results });
     }
 
     #audioOver = false;
@@ -191,7 +183,6 @@ export function installRecognition(
         if (now) running?.speech(true);
         else running?.dropped();
       },
-      interim: (text) => running?.interim(text),
       final(text) {
         signing = false;
         if (!running) return false;

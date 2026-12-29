@@ -6,6 +6,7 @@ export const SIGN_SPEAK = 'https://api.sign-speak.com/*';
 
 export interface Settings {
   consent?: boolean;
+  agreedAt?: number;
   /** The person's own Sign-Speak key. Stays on this computer and goes to Sign-Speak only. */
   key?: string;
 }

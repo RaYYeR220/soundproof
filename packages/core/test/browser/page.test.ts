@@ -9,20 +9,25 @@ import { loudest, sleep, toneWav } from './audio';
 function connect() {
   const { port1, port2 } = new MessageChannel();
   const stop = startPageAgent(window, channelPort(port1));
-  let emit: (e: IrisEvent) => void = () => {};
   const heard = vi.fn();
-  const c = new Controller({
-    port: channelPort(port2),
-    say: async () => toneWav(0.4),
-    connect: () =>
-      ({
-        on: (cb: typeof emit) => void (emit = cb),
-        start() {}, stop() {}, avatar() {}, sign() {}, hushAvatar() {}, close() {},
-        audio: heard, avatarStream: new MediaStream(),
-      }) as unknown as IrisSession,
-  });
+  function panel() {
+    let emit: (e: IrisEvent) => void = () => {};
+    const c = new Controller({
+      port: channelPort(port2),
+      say: async () => toneWav(0.4),
+      connect: () =>
+        ({
+          on: (cb: typeof emit) => void (emit = cb),
+          start() {}, stop() {}, avatar() {}, sign() {}, hushAvatar() {}, close() {},
+          audio: heard, avatarStream: new MediaStream(),
+        }) as unknown as IrisSession,
+    });
+    return { c, emit: (e: IrisEvent) => emit(e) };
+  }
+  const { c, emit } = panel();
   return {
     c, heard,
+    reopen: panel,
     async ready() {
       c.start();
       emit({ type: 'state', state: 'ready' });
@@ -56,7 +61,7 @@ test('a page with speech recognition receives the approved text, and its spoken 
   await sleep(100);
   expect(s.c.state.turn.log).toEqual([
     { who: 'you', text: 'Where is my order?' },
-    { who: 'site', text: 'You said: Where is my order?', id: 'spoken-1' },
+    { who: 'site', text: 'You said: Where is my order?', id: expect.stringMatching(/^spoken-\w+-1$/) },
   ]);
   expect(s.c.state.turn.siteSpeaking).toBe(true);
   await sleep(700);
@@ -107,7 +112,7 @@ test('a page with a microphone hears it, and what it plays back reaches recognit
 
 test('until it is armed, a page keeps its real microphone', async () => {
   const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
-  expect(mic.getAudioTracks()[0]!.label).not.toBe('Soundproof');
+  expect(mic.getAudioTracks()[0]!.label).toMatch(/fake/i);
   mic.getTracks().forEach((t) => t.stop());
 });
 
@@ -124,4 +129,34 @@ test('removed, it leaves the page as it was', async () => {
   for (const f of [MediaDevices.prototype.getUserMedia, AudioNode.prototype.connect, HTMLMediaElement.prototype.play, SpeechSynthesis.prototype.speak])
     expect(f.toString()).toContain('[native code]');
   s = connect();
+});
+
+test('a panel that comes back in the middle of a call finds it, and can speak into it', async () => {
+  await s.ready();
+  const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  await sleep(30);
+  s.c.dispose();
+  await sleep(30);
+  const again = s.reopen();
+  again.c.start();
+  again.emit({ type: 'state', state: 'ready' });
+  await sleep(50);
+  expect(again.c.state).toMatchObject({ via: 'microphone', turn: { siteListening: true } });
+  mic.getTracks().forEach((t) => t.stop());
+});
+
+test('text for a call that ended in the meantime comes back as not said', async () => {
+  const { port1, port2 } = new MessageChannel();
+  const detach = startPageAgent(window, channelPort(port1));
+  const panel = channelPort(port2);
+  const got: any[] = [];
+  panel.listen((m) => got.push(m));
+  panel.post({ t: 'arm', on: true });
+  await sleep(20);
+  const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  mic.getTracks().forEach((t) => t.stop());
+  panel.post({ t: 'say', id: 'turn-1', text: 'Hello?', audio: toneWav(0.2) });
+  await sleep(300);
+  expect(got).toContainEqual({ t: 'said', id: 'turn-1', ok: false });
+  detach();
 });

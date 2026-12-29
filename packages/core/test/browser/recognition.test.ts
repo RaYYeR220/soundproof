@@ -71,23 +71,13 @@ test('continuous keeps listening and the results add up', async () => {
   expect([...results()[1].results].map((x: any) => x[0].transcript).join('')).toBe('First. Second.');
 });
 
-test('interim text goes only to sites that asked for it, and the final replaces it', async () => {
-  const quiet = make();
-  quiet.r.start();
-  kit.hub.interim('My int');
-  expect(quiet.results()).toHaveLength(0);
-  quiet.r.abort();
-
+test('a site that asks for interim results still gets nothing but finished text', async () => {
   const { r, results } = make({ interimResults: true, continuous: true });
   r.start();
-  kit.hub.interim('My int');
-  kit.hub.interim('My internet stopped');
-  kit.hub.final('My internet stopped working.');
-  expect(results().map((e) => [e.results.length, e.results[0].isFinal, e.results[0][0].transcript])).toEqual([
-    [1, false, 'My int'],
-    [1, false, 'My internet stopped'],
-    [1, true, 'My internet stopped working.'],
-  ]);
+  await sleep(10);
+  kit.hub.activity(true);
+  kit.hub.final('My internet stopped.');
+  expect(results()).toHaveLength(1);
 });
 
 test('starting twice throws what the browser throws', () => {

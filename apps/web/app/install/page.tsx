@@ -21,7 +21,7 @@ export default function Install() {
           <li><b>Unzip the download.</b> Keep the folder somewhere it can stay.</li>
           <li><b>Open <code>chrome://extensions</code></b> and switch on Developer mode, top right. In Edge it is <code>edge://extensions</code>.</li>
           <li><b>Press "Load unpacked"</b> and choose the folder. A page opens that tells you where your video goes and asks for the camera, once.</li>
-          <li><b>Go to a site that wants your voice</b> and click the Soundproof icon there, before you press the site's microphone. The panel opens on the right.</li>
+          <li><b>Go to a site that wants your voice</b>, let it load, and click the Soundproof icon. The panel opens on the right. Then press the site's microphone. If nothing happens in the panel, reload the page once.</li>
         </ol>
         <p>It isn't in the Chrome Web Store yet, which is why Chrome asks for Developer mode.</p>
 

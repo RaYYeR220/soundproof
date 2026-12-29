@@ -2,11 +2,6 @@ import { channelPort, type Port, startPageAgent } from 'soundproof';
 
 /** Page half, in the site's own world. Its stand-ins have to be in place before the site looks for them. */
 export default defineUnlistedScript(() => {
-  const mark = Symbol.for('soundproof');
-  const w = window as any;
-  if (w[mark]) return;
-  Object.defineProperty(w, mark, { value: true });
-
   let port: Port | undefined;
   const waiting: [unknown, Transferable[] | undefined][] = [];
   const subs = new Set<(m: any) => void>();
@@ -25,5 +20,7 @@ export default defineUnlistedScript(() => {
       return () => void subs.delete(cb);
     },
   });
-  window.dispatchEvent(new Event('soundproof:here'));
+  const here = () => void window.dispatchEvent(new Event('soundproof:here'));
+  window.addEventListener('soundproof:call', here, { once: true });
+  here();
 });

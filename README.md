@@ -2,7 +2,7 @@
 
 **If a site takes voice, it takes ASL.**
 
-Sign to a website that only listens. Soundproof reads your ASL with Sign-Speak's IRIS 5, shows you the English, and when you approve it the site hears it through its own microphone. The answer comes back as text and, if you like, in ASL. The site changes nothing and never knows.
+Sign to a website that only listens. Soundproof reads your ASL with Sign-Speak's IRIS 5, shows you the English, and when you approve it the site hears it through its own microphone. The answer comes back as text and, if you like, in ASL. The site changes nothing.
 
 [Try it in the browser](https://soundproof-seven.vercel.app/try) · [Five minutes for judges](JUDGES.md) · [What we claim, and what we don't](docs/CLAIMS.md)
 
@@ -15,11 +15,11 @@ Nobody is going to rebuild those 37 sites. So Soundproof sits where the browser 
 ## Does it work?
 
 <!-- agent -->
-A stock ElevenLabs voice agent, in the vendor's own widget. 5 calls on 2026-12-29, three signed sentences each, counted from the vendor's transcripts.
+A stock ElevenLabs voice agent, in the vendor's own widget. 5 calls on 2026-12-29, counted from the vendor's transcripts. In each call three sentences are signed; the plain microphone gets none of them by nature.
 
 |  | Calls | Sentences the agent got | Times it talked into the silence |
 | --- | --- | --- | --- |
-| Signing at a plain microphone | 1 | 0 of 3 | 3 |
+| A plain microphone, which hears silence | 1 | 0 of 3 | 3 |
 | Soundproof, waiting line off | 2 | 6 of 6 | 9 |
 | **Soundproof** | 2 | 6 of 6 | 0 |
 <!-- /agent -->
@@ -27,19 +27,19 @@ A stock ElevenLabs voice agent, in the vendor's own widget. 5 calls on 2026-12-2
 **An agent that hears silence fills it.** While you sign, a voice agent hears nothing. In the calls without the waiting line it kept talking into the pause, and in one of them it announced a booking nobody had agreed to. Hands that stay up mean "I'm not done" in ASL. Soundproof says that out loud for you: *"One moment please, I'm not done yet."*
 
 <!-- compat -->
-**8 of 9 public sites took the approved text**, unmodified, on 2026-12-29. Sites were not picked for passing; the failure is in the table.
+**All 9 public sites we tried took the approved text**, unmodified, on 2026-12-29, with the extension as it is downloaded. 4 of them needed one reload after the first click on the icon, because they look for speech recognition while loading.
 
 | Site | Listens through | We sent | What the site shows |
 | --- | --- | --- | --- |
-| [Chrome Web Speech demo](https://www.google.com/intl/en/chrome/demos/speech.html) | speech recognition | "My internet stopped working this morning." | "My internet stopped working this morning." |
-| [MDN speech color changer](https://mdn.github.io/dom-examples/web-speech-api/speech-color-changer/) | speech recognition | "Teal." | "Result received: Teal.." |
-| [dictation.io](https://dictation.io/speech) | speech recognition | "Please move my appointment to Thursday." | "Hello! Please move my appointment to Thursday." |
-| [Speechnotes](https://speechnotes.co/dictate/) | speech recognition | "Please move my appointment to Thursday." | "Please move my appointment to Thursday." |
-| [Bing Translator](https://www.bing.com/translator?from=en&to=es&setlang=en) | microphone | "Where is the train station?" | "where is the train station" |
-| [Brave Search](https://search.brave.com/) | microphone | "What time does the library close today?" | nothing arrived |
-| [Perplexity dictation](https://www.perplexity.ai/) | microphone | "How long does a passport renewal take?" | "How long does a passport renewal take?" |
 | [Google Search](https://www.google.com/?hl=en) | speech recognition | "What time does the library close today?" | "what time does the library close today" |
 | [Google Translate](https://translate.google.com/?sl=en&tl=es&hl=en) | speech recognition | "Where is the train station?" | "Where is the train station?" |
+| [Perplexity dictation](https://www.perplexity.ai/) | microphone | "How long does a passport renewal take?" | "How long does a passport renewal take?" |
+| [Bing Translator](https://www.bing.com/translator?from=en&to=es&setlang=en) | microphone | "Where is the train station?" | "where is the train station" |
+| [Brave Search](https://search.brave.com/) | microphone | "What time does the library close today?" | "What time does the library close today?" |
+| [dictation.io](https://dictation.io/speech) | speech recognition | "Please move my appointment to Thursday." | "Please move my appointment to Thursday." |
+| [Speechnotes](https://speechnotes.co/dictate/) | speech recognition | "Please move my appointment to Thursday." | "Please move my appointment to Thursday." |
+| [Chrome Web Speech demo](https://www.google.com/intl/en/chrome/demos/speech.html) | speech recognition | "My internet stopped working this morning." | "My internet stopped working this morning." |
+| [MDN speech color changer](https://mdn.github.io/dom-examples/web-speech-api/speech-color-changer/) | speech recognition | "Teal." | "Teal.." |
 
 Left out: DeepL Translator (speech needs an account), Bing search (shows no microphone in the Chromium this script runs; took a stand-in microphone in Chrome in an early test, Dec 27), YouTube search (shows no microphone in the Chromium this script runs), ChatGPT dictation (turns automated browsers away; took a stand-in microphone in Chrome in an early test, Dec 27).
 <!-- /compat -->
@@ -68,7 +68,7 @@ flowchart LR
 
 - **In.** The page half replaces `getUserMedia` and `SpeechRecognition` with stand-ins. A site that takes sound gets a microphone that speaks your approved text. A site that uses the browser's recogniser gets the text itself, exactly as you approved it.
 - **Out.** What the site plays is picked up from Web Audio, WebRTC, audio elements and `speechSynthesis`, written down by the same Sign-Speak call, and signed by the avatar when that is on.
-- **In between.** Signing is noticed by itself (Sign Activity Detection), or you press a button. English settles phrase by phrase. Each phrase can be corrected, signed again or removed. Nothing you haven't approved is ever sent, with one visible exception: the waiting line, which you can switch off.
+- **In between.** Signing is noticed by itself (Sign Activity Detection), or you press a button. English settles phrase by phrase. Each phrase can be corrected, signed again or removed. Nothing is sent before you approve it, unless you switch on "Send by itself", and unfinished guesses are never sent at all. The one thing Soundproof says on its own is the waiting line. It is shown on screen, goes only to sites that talk back, and can be switched off.
 
 | | |
 |---|---|

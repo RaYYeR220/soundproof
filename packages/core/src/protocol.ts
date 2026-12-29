@@ -10,7 +10,6 @@ export type ToPage =
   /** Switches the stand-ins on or off. Off, the page behaves as if we weren't there. */
   | { t: 'arm'; on: boolean }
   | { t: 'activity'; signing: boolean }
-  | { t: 'interim'; text: string }
   /** `audio` goes to the microphone; a page with its own recogniser takes the text and ignores it. */
   | { t: 'say'; id: string; text: string; audio?: ArrayBuffer }
   /** The waiting line. Sound only: it must never end up in a recogniser as if the person had said it. */

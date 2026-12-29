@@ -14,7 +14,8 @@ function Welcome() {
       // Side panels can't show Chrome's camera question, so it is asked here once.
       const camera = await navigator.mediaDevices.getUserMedia({ video: true });
       for (const t of camera.getTracks()) t.stop();
-      await settings.set({ consent: true });
+      // The time makes every yes a change, so an open panel notices the second one too.
+      await settings.set({ consent: true, agreedAt: Date.now() });
       setDone(true);
     } catch (e) {
       setProblem(cameraProblem(e));
@@ -39,7 +40,7 @@ function Welcome() {
           <ol className="steps">
             <li>Pin Soundproof: press the puzzle icon in the toolbar, then the pin.</li>
             <li>Open a site that wants your voice. <a href="https://www.google.com/?hl=en">Google Search</a> is a good first one.</li>
-            <li>Click the Soundproof icon there, then the site's microphone. Then sign.</li>
+            <li>Click the Soundproof icon there, then the site's microphone. Then sign. If the panel doesn't notice the microphone, reload the page once.</li>
           </ol>
         </div>
       )}

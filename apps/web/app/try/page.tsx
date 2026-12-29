@@ -23,6 +23,9 @@ export default function Try() {
   const [sample, setSample] = useState<SampleCamera | null>(null);
   const [playing, setPlaying] = useState(false);
   const [problem, setProblem] = useState('');
+  /** Every click that gets through opens a call, and only two fit in the account. */
+  const starting = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   // Leaving the page is the only thing that turns the camera off.
   const leave = useRef(() => {});
@@ -45,19 +48,27 @@ export default function Try() {
     setController(c);
     c.start();
   }
-  async function useCamera() {
+  async function begin(open: () => Promise<void>, wrong: (e: unknown) => string) {
+    if (starting.current) return;
+    starting.current = true;
+    setBusy(true);
     setProblem('');
     try {
-      connect(await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: 30 } }));
+      await open();
     } catch (e) {
-      setProblem(cameraProblem(e));
+      setProblem(wrong(e));
+      starting.current = false;
     }
+    setBusy(false);
   }
-  async function useSample() {
-    const s = await sampleCamera();
-    setSample(s);
-    connect(s.stream);
-  }
+  const useCamera = () =>
+    begin(async () => connect(await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: 30 } })), cameraProblem);
+  const useSample = () =>
+    begin(async () => {
+      const s = await sampleCamera();
+      setSample(s);
+      connect(s.stream);
+    }, () => 'The sample signer could not be loaded. Try again.');
   async function play(file: string) {
     setPlaying(true);
     await sample!.play(file).catch(() => {});
@@ -84,8 +95,8 @@ export default function Try() {
             </SigningPanel>
           ) : (
             <div className={css.consent}>
-              <Consent onAgree={useCamera}>
-                <button type="button" onClick={useSample}>Agree and use the sample signer</button>
+              <Consent onAgree={useCamera} busy={busy}>
+                <button type="button" disabled={busy} onClick={useSample}>Agree and use the sample signer</button>
                 {problem && <p role="alert">{problem}</p>}
               </Consent>
             </div>

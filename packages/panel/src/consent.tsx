@@ -1,5 +1,5 @@
 /** Shown before the camera turns on. Sign-Speak asks for it, and a person should know where the video goes. */
-export function Consent({ onAgree, children }: { onAgree(): void; children?: React.ReactNode }) {
+export function Consent({ onAgree, busy, children }: { onAgree(): void; busy?: boolean; children?: React.ReactNode }) {
   return (
     <section className="sp-consent" aria-labelledby="sp-consent-title">
       <h2 id="sp-consent-title">Before the camera turns on</h2>
@@ -15,7 +15,7 @@ export function Consent({ onAgree, children }: { onAgree(): void; children?: Rea
         <a href="https://www.sign-speak.com/legal/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.
       </p>
       <div className="sp-choose">
-        <button type="button" className="sp-main" onClick={onAgree}>Agree and turn on the camera</button>
+        <button type="button" className="sp-main" disabled={busy} onClick={onAgree}>Agree and turn on the camera</button>
         {children}
       </div>
     </section>

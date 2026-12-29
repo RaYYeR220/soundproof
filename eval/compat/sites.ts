@@ -6,6 +6,8 @@ export interface Site {
   /** How the site takes voice. */
   takes: 'recognition' | 'microphone';
   phrase: string;
+  /** Before anything else: the cookie question. */
+  first?(p: Page): Promise<unknown>;
   /** What a visitor clicks to start talking. */
   start(p: Page): Promise<unknown>;
   /** Some sites wait for a click when the person has finished. */
@@ -27,13 +29,15 @@ export const SITES: Site[] = [
   {
     name: 'Google Search', url: 'https://www.google.com/?hl=en', takes: 'recognition',
     phrase: 'What time does the library close today?',
-    start: async (p) => (await reject(p), p.getByRole('button', { name: /search by voice/i }).first().click()),
+    first: reject,
+    start: (p) => p.getByRole('button', { name: /search by voice/i }).first().click(),
     result: query('q'),
   },
   {
     name: 'Google Translate', url: 'https://translate.google.com/?sl=en&tl=es&hl=en', takes: 'recognition',
     phrase: 'Where is the train station?',
-    start: async (p) => (await reject(p), p.getByRole('button', { name: /translate by voice/i }).first().click()),
+    first: reject,
+    start: (p) => p.getByRole('button', { name: /translate by voice/i }).first().click(),
     result: (p) => p.locator('textarea').first().inputValue(),
   },
   {
@@ -53,8 +57,8 @@ export const SITES: Site[] = [
     name: 'Brave Search', url: 'https://search.brave.com/', takes: 'microphone',
     phrase: 'What time does the library close today?',
     start: button(/start voice input/i),
-    // The button pulses all the time, which a script takes for "still moving".
-    finish: (p) => p.getByRole('button', { name: /^send$/i }).last().click({ force: true }),
+    // The button pulses, and at this width another one sits on top of it, so it is pressed directly.
+    finish: (p) => p.getByRole('button', { name: /^send$/i }).last().evaluate((b: HTMLElement) => b.click()),
     result: query('q'),
   },
   {

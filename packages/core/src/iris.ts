@@ -54,13 +54,17 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
     if (events?.readyState === 'open') events.send(JSON.stringify({ type, event_id: crypto.randomUUID(), ...more }));
   };
 
+  /** Only two calls fit in an account, so every one that was opened has to be closed. */
+  function hangUp() {
+    if (call) void fetch(call.url, { method: 'DELETE', headers: { authorization: `Bearer ${call.secret}` }, keepalive: true }).catch(() => {});
+  }
+
   function end(reason: EndReason) {
     if (ended) return;
     ended = true;
     window.removeEventListener('pagehide', leave);
     clearInterval(meter);
-    if (call)
-      void fetch(call.url, { method: 'DELETE', headers: { authorization: `Bearer ${call.secret}` }, keepalive: true }).catch(() => {});
+    hangUp();
     pc?.close();
     void ctx.close();
     emit({ type: 'state', state: 'ended', reason });
@@ -124,7 +128,8 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
     });
     if (res.status !== 201) throw new NoSession(reasonFor((await res.json().catch(() => null))?.error?.code));
     call = { url: new URL(res.headers.get('location')!, API), secret };
-    if (ended) return end('hung-up');
+    // Given up while the call was being placed: it exists now, so it has to be ended now.
+    if (ended) return hangUp();
     await pc.setRemoteDescription({ type: 'answer', sdp: raiseStartBitrate(await res.text()) });
     trickle();
   }

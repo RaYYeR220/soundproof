@@ -7,6 +7,7 @@ dist/
 .env*
 !.env.example
 !.env.test
+!.env.shipped
 coverage/
 test-results/
 playwright-report/

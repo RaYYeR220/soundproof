@@ -26,6 +26,7 @@ export function postgresStore(url: string, sql: Sql = neon(url)): Store {
   return {
     async add(key, by, ttl) {
       const rows = await sql`
+        with gone as (delete from counters where until < now() - interval '1 hour')
         insert into counters as c (key, n, until)
         values (${key}, ${by}, now() + make_interval(secs => ${ttl}))
         on conflict (key) do update set

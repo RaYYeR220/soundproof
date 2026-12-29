@@ -2,19 +2,19 @@ import { pack, unpack } from '../lib/wire';
 
 /** Isolated half: carries messages between the page and the panel, and can't be called by the page's code. */
 export default defineUnlistedScript(() => {
-  const w = window as Window & { soundproofBridge?: { connect(): void } };
+  const w = window as Window & { soundproofBridge?: { alone: boolean; connect(): void } };
   if (w.soundproofBridge) return w.soundproofBridge.connect();
 
   const { port1: mine, port2: page } = new MessageChannel();
   let link: chrome.runtime.Port | undefined;
   mine.onmessage = (e) => link?.postMessage(pack(e.data));
 
-  // The page half asks as soon as it runs, before or after us.
-  window.addEventListener('soundproof:here', hand);
-  hand();
+  // Either half can be first. The page half says "here" when it runs and again when we call; only then
+  // does it get the port, because a port can be handed over once and nobody would tell us it was missed.
   function hand() {
-    window.postMessage({ soundproof: 'port' }, window.location.origin === 'null' ? '*' : window.location.origin, [page]);
     window.removeEventListener('soundproof:here', hand);
+    bridge.alone = false;
+    window.postMessage({ soundproof: 'port' }, window.location.origin === 'null' ? '*' : window.location.origin, [page]);
   }
 
   /** Voice widgets often sit in a frame from another company, which needs its own permission. */
@@ -45,6 +45,8 @@ export default defineUnlistedScript(() => {
       link = undefined;
     }
   }
-  w.soundproofBridge = { connect };
+  const bridge = (w.soundproofBridge = { alone: true as boolean, connect });
+  window.addEventListener('soundproof:here', hand);
+  window.dispatchEvent(new Event('soundproof:call'));
   connect();
 });

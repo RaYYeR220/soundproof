@@ -6,7 +6,7 @@ Every number is taken from the vendor's transcript of the call, not from our log
 
 | Arm | What the agent gets |
 |---|---|
-| `silence` | Signing at a plain microphone. |
+| `silence` | Silence, which is all a plain microphone gets from somebody who signs. Nothing is played or signed in this arm. |
 | `no-line` | Soundproof with "Ask voice agents to wait" switched off. |
 | `line` | Soundproof as it ships. |
 

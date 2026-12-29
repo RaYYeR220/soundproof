@@ -25,7 +25,7 @@ export interface ChatMessage {
 
 type Handler = (body: any, req: Request, allow: (kind: Parameters<typeof take>[1], by?: number) => Promise<void>, d: Deps) => Promise<Response>;
 
-const MAX_SAY = 400;
+const MAX_SAY = 1_200;
 /** 30 seconds of 16 kHz speech. */
 const MAX_WAV = 44 + 30 * 32_000;
 
@@ -33,7 +33,13 @@ function conversation(body: any, allowEmpty = false): ChatMessage[] {
   const messages = Array.isArray(body?.messages) ? (body.messages as ChatMessage[]).slice(-12) : [];
   const ok = (allowEmpty || messages.length) && messages.every((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 600);
   if (!ok) throw new Refused(400, 'server', 'That is not a conversation.');
-  return messages;
+  // Asked twice in a row, the agent has two lines in a row. Models want them taking turns.
+  return messages.reduce<ChatMessage[]>((all, m) => {
+    const last = all.at(-1);
+    if (last?.role === m.role) last.content += ` ${m.content}`;
+    else all.push({ role: m.role, content: m.content });
+    return all;
+  }, []);
 }
 
 const handlers = {
@@ -50,7 +56,7 @@ const handlers = {
   },
   async feedback(body, _req, allow, d) {
     const { segment_id: id, correction } = body ?? {};
-    if (typeof id !== 'string' || !/^seg_[\w-]{4,80}$/.test(id) || typeof correction !== 'string' || !correction.trim() || correction.length > MAX_SAY)
+    if (typeof id !== 'string' || !/^seg_[\w-]{4,80}$/.test(id) || typeof correction !== 'string' || !correction.trim() || correction.length > 400)
       throw new Refused(400, 'server', 'A correction needs a segment and its text.');
     await allow('feedback');
     await d.api.feedback(id, correction.trim());
@@ -86,7 +92,8 @@ export async function handle(route: Route, req: Request, d: Deps): Promise<Respo
   };
   if (req.method === 'OPTIONS') return reply(new Response(null, { status: 204 }));
   try {
-    if (from && from !== d.origin && from !== d.extension) throw new Refused(403, 'server', 'This API only serves Soundproof.');
+    // Browsers name the page on every POST. A request that names nobody is not our page.
+    if (from !== d.origin && (!from || from !== d.extension)) throw new Refused(403, 'server', 'This API only serves Soundproof.');
     if (d.paused) throw new Refused(503, 'budget', 'The live demo is paused.');
     const body = await req.json().catch(() => ({}));
     const day = (d.now?.() ?? new Date()).toISOString().slice(0, 10);

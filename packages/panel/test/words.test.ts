@@ -1,6 +1,6 @@
 import type { ControllerState } from 'soundproof';
 import { blank } from 'soundproof';
-import { byTurn } from '../src/panel';
+import { answerOnStage, byTurn } from '../src/panel';
 import { cameraProblem, canResume, guide, headline, label } from '../src/words';
 
 const state = (turn: Partial<ControllerState['turn']> = {}, over: Partial<ControllerState> = {}): ControllerState => ({
@@ -63,6 +63,15 @@ test('an answer written down in pieces is shown as one', () => {
     { who: 'you', text: 'Hi.' },
     { who: 'site', text: 'Hello.' },
   ]);
+});
+
+test('the waiting line and its reply do not push the answer off the stage', () => {
+  const line = { who: 'soundproof' as const, text: "One moment please, I'm not done yet." };
+  const patience = { who: 'site' as const, id: 'p', text: 'Take your time.' };
+  expect(answerOnStage([site, you])).toBeNull();
+  expect(answerOnStage([you, site, line, patience, line, patience])).toBe('Hello.');
+  expect(answerOnStage([you, line, patience])).toBe('Take your time.');
+  expect(answerOnStage([you, site, { ...site, id: 'b', text: 'How can I help?' }])).toBe('Hello. How can I help?');
 });
 
 test('a used-up budget can’t be resumed, a lost connection can', () => {

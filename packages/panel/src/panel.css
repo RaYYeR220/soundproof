@@ -91,4 +91,5 @@
 .sp-consent button { font: inherit; font-weight: 600; min-height: 44px; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .sp-consent button.sp-main { min-height: 54px; padding: 0 28px; border-radius: 27px; background: var(--yellow); color: var(--ink); font-weight: 700; text-decoration: none; }
 .sp-consent button.sp-main:hover { background: #fff; }
+.sp-consent button:disabled { opacity: .55; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .sp * { transition: none; animation: none; } }

@@ -1,4 +1,5 @@
 import { createMicBus } from '../../src/bus';
+import { ownTracks } from '../../src/mic';
 import { installReplyTap, type ReplyTap } from '../../src/reply';
 import { sleep, toneWav } from './audio';
 
@@ -111,10 +112,10 @@ test('hears it on a site whose content policy refuses the worklet', async () => 
 });
 
 /** ElevenLabs' widget plays its agent this way, and only sets autoplay. */
-async function throughElement(label?: string) {
+async function throughElement(own = false) {
   const ctx = new AudioContext();
   const out = ctx.createMediaStreamDestination();
-  if (label) Object.defineProperty(out.stream.getAudioTracks()[0], 'label', { value: label });
+  if (own) ownTracks.add(out.stream.getAudioTracks()[0]!);
   const el = new Audio();
   el.autoplay = true;
   el.srcObject = out.stream;
@@ -132,6 +133,6 @@ test('hears an audio element that plays a stream made in the page', async () => 
 });
 
 test('does not take the person’s own microphone for an answer', async () => {
-  await throughElement('Soundproof');
+  await throughElement(true);
   expect(peak).toBe(0);
 });

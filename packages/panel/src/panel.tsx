@@ -26,8 +26,8 @@ export function SigningPanel({ controller, camera, site, children }: PanelProps)
   const [mirror, setMirror] = useState(true);
   const tooDark = useTooDark(camera);
   const review = turn.phase === 'checking' || turn.phase === 'saying';
-  const last = turn.log.at(-1);
-  const answered = last?.who === 'site' && (turn.phase === 'ready' || turn.phase === 'reading');
+  const answer = answerOnStage(turn.log);
+  const answered = answer !== null && (turn.phase === 'ready' || turn.phase === 'reading');
   const onStage = s.avatar && s.call === 'ready' && answered ? 'site' : 'you';
   const mine = turn.log.findLast((e) => e.who === 'you');
 
@@ -41,7 +41,7 @@ export function SigningPanel({ controller, camera, site, children }: PanelProps)
         </p>
         {answered ? (
           <>
-            <p className="sp-answer">{byTurn(turn.log).at(-1)!.text}</p>
+            <p className="sp-answer">{answer}</p>
             {s.avatar && <p className="sp-note">{s.avatarSigning ? 'Computer-made signing' : 'Computer-made signing, a few seconds behind the text'}</p>}
           </>
         ) : (
@@ -65,7 +65,7 @@ export function SigningPanel({ controller, camera, site, children }: PanelProps)
             <fieldset className="sp-phrases" disabled={turn.phase === 'saying'} aria-labelledby="sp-label">
               {turn.phrases.map((p, at) => (
                 <div key={p.id} className="sp-phrase">
-                  <textarea aria-label={`Phrase ${at + 1} of ${turn.phrases.length}`} value={p.text} onChange={(e) => controller.edit(at, e.target.value)} rows={1} maxLength={400} />
+                  <textarea aria-label={`Phrase ${at + 1} of ${turn.phrases.length}`} value={p.text} onChange={(e) => controller.edit(at, e.target.value)} onFocus={() => (controller.typing = true)} onBlur={() => (controller.typing = false)} rows={1} maxLength={400} />
                   {turn.phrases.length > 1 && (
                     <>
                       <button type="button" aria-label={`Sign phrase ${at + 1} again`} onClick={() => controller.redo(at)}>Sign again</button>
@@ -181,6 +181,17 @@ export function byTurn(log: Entry[]): Pick<Entry, 'who' | 'text'>[] {
     else out.push({ who, text });
   }
   return out;
+}
+
+/**
+ * What the site last had to say to you. "Take your time", said to our own waiting line, must not
+ * push a real answer off the stage while you are still reading or watching it.
+ */
+export function answerOnStage(log: Entry[]): string | null {
+  const since = log.slice(log.findLastIndex((e) => e.who === 'you') + 1);
+  const site = since.filter((e, i) => e.who === 'site' && since[i - 1]?.who !== 'soundproof');
+  const text = (site.length ? site : since.filter((e) => e.who === 'site')).map((e) => e.text).join(' ');
+  return text || null;
 }
 
 function Conversation({ log, site }: { log: Entry[]; site: string }) {

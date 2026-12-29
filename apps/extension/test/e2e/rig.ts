@@ -3,7 +3,12 @@ import { createServer, type Server } from 'node:http';
 import path from 'node:path';
 import { type BrowserContext, chromium, type Page, type Worker } from 'playwright';
 
-/** Chromium with the test build of the extension, and a WebRTC stand-in for Sign-Speak that the caller scripts. */
+/**
+ * Chromium with the extension, and a WebRTC stand-in for Sign-Speak that the caller scripts.
+ *
+ * `shipped` is the build people download, with its permissions: it can touch a tab only after a click on
+ * its icon, and the rig makes that click. `test` may go everywhere, which nobody's copy can.
+ */
 export interface Rig {
   context: BrowserContext;
   background: Worker;
@@ -14,13 +19,15 @@ export interface Rig {
   /** Runs an expression inside the stand-in. */
   peer<T>(expression: string): Promise<T>;
   signed(text: string): Promise<void>;
-  open(url: string): Promise<{ site: Page; panel: Page; state: ReturnType<Page['locator']>; close(): Promise<void> }>;
+  /** Clicks the toolbar icon while this page is in front. */
+  click(page: Page): Promise<void>;
+  /** `first` is what a person does before they think of us, such as answering a cookie question. */
+  open(url: string, first?: (site: Page) => Promise<unknown>): Promise<{ site: Page; panel: Page; state: ReturnType<Page['locator']>; close(): Promise<void> }>;
   close(): Promise<void>;
 }
 
 export const SITE = 'http://127.0.0.1:4621';
 const here = import.meta.dirname;
-const EXTENSION = path.resolve(here, '../../.output/chrome-mv3-test');
 
 /** 0.4 s of a loud tone, standing in for the voice our server makes. */
 function tone(): Buffer {
@@ -33,12 +40,15 @@ function tone(): Buffer {
   return b;
 }
 
-export async function startRig(o: { voice?: (text: string) => Promise<Buffer>; args?: string[] } = {}): Promise<Rig> {
+export async function startRig(o: { build?: 'shipped' | 'test'; voice?: (text: string) => Promise<Buffer>; args?: string[] } = {}): Promise<Rig> {
+  const extension = path.resolve(here, `../../.output/chrome-mv3-${o.build ?? 'shipped'}`);
   let minted = 0;
   const serve = (port: number) =>
     new Promise<Server>((ok) => {
       const s = createServer(async (req, res) => {
         const url = req.url!.split('?')[0]!;
+        res.setHeader('access-control-allow-origin', '*').setHeader('access-control-allow-headers', '*');
+        if (req.method === 'OPTIONS') return res.writeHead(204).end();
         if (url === '/api/session') {
           minted++;
           return res.setHeader('content-type', 'application/json').end(JSON.stringify({ client_secret: 'test', ice_servers: [] }));
@@ -65,7 +75,7 @@ export async function startRig(o: { voice?: (text: string) => Promise<Buffer>; a
     locale: 'en-US',
     viewport: { width: 1280, height: 900 },
     args: [
-      `--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`,
+      `--disable-extensions-except=${extension}`, `--load-extension=${extension}`,
       '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
       '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns',
       ...(o.args ?? []),
@@ -84,21 +94,43 @@ export async function startRig(o: { voice?: (text: string) => Promise<Buffer>; a
     if (r.method() === 'PATCH') await peer(`candidates(${JSON.stringify(r.postData())})`);
     return route.fulfill({ status: 204, headers });
   });
-  await background.evaluate(() => chrome.storage.local.set({ consent: true }));
+  const cdp = (await context.browser()!.newBrowserCDPSession()) as unknown as { send(m: string, p?: object): Promise<any> };
+  async function click(page: Page) {
+    await page.bringToFront();
+    const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+    const tab = targetInfos.find((t: { url: string }) => t.url === page.url());
+    await cdp.send('Extensions.triggerAction', { id, targetId: tab.targetId });
+    await page.waitForTimeout(500);
+  }
 
   const tell = (event: object) => peer(`tell(${JSON.stringify(event)})`);
   return {
-    context, background, id, peer, tell,
+    context, background, id, peer, tell, click,
     sessions: () => minted,
     async signed(text) {
       await tell({ type: 'sign_activity_detection.activity', state: 'signing' });
       await tell({ type: 'slr.transcript.done', item_id: text, segments: [{ id: 'seg_1', text }] });
       await tell({ type: 'sign_activity_detection.activity', state: 'idle' });
     },
-    async open(url) {
+    async open(url, first) {
       const site = await context.newPage();
       await site.goto(url, { waitUntil: 'domcontentloaded' });
-      const tab = await background.evaluate(async (u) => (await chrome.tabs.query({})).find((t) => t.url === u)!.id, site.url());
+      // Chrome gives a click no access while the page is still loading. Some sites never quite finish.
+      await site.waitForLoadState('load', { timeout: 8_000 }).catch(() => {});
+      await first?.(site);
+      await site.waitForTimeout(600);
+      // The click opens Chrome's own side panel, which a script can't drive. Without consent it only says so,
+      // and the same page opened in a tab does the work, with exactly the access the click gave.
+      await background.evaluate(() => chrome.storage.local.remove('consent'));
+      await site.bringToFront();
+      const tab = await background.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0]!.id);
+      // A page full of ads can refuse the first click for a while. The panel asks for another one, so make it.
+      for (let i = 0; o.build !== 'test' && i < 4; i++) {
+        await click(site);
+        if (await background.evaluate(async (id) => !!(await chrome.tabs.get(id!)).url, tab)) break;
+        await site.waitForTimeout(3_000);
+      }
+      await background.evaluate(() => chrome.storage.local.set({ consent: true }));
       const panel = await context.newPage();
       await panel.goto(`chrome-extension://${id}/panel.html?tab=${tab}`);
       const state = panel.locator('.sp-state strong');

@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 const [arm = 'line', base = 'http://localhost:4610'] = process.argv.slice(2);
 const { ELEVENLABS_API_KEY: key = '', ELEVENLABS_AGENT_ID: agent = '' } = process.env;
 const OUT = path.join(import.meta.dirname, '../results/agent.json');
-const TURNS = ['My internet stopped', 'Can you send a technician', 'Thank you for your help'];
+const TURNS = ['Internet stopped', 'Send a technician', 'Thank you'];
 const CHECK_MS = 6_000;
 
 const vendor = async (p: string) =>
@@ -64,6 +64,7 @@ const call = p.frameLocator('iframe').getByRole('button', { name: /start a call|
 
 try {
   if (arm === 'silence') {
+    // Signing at a plain microphone is silence, so silence is what this arm sends.
     await p.goto(`${base}/sites/agent.html`);
     await p.getByRole('button', { name: /start a call|call/i }).first().click();
     await p.waitForTimeout(40_000);
@@ -75,7 +76,7 @@ try {
     await state.filter({ hasText: 'Ready' }).waitFor({ timeout: 30_000 });
     if (arm === 'no-line') {
       await p.getByText('Settings').click();
-      await p.getByRole('checkbox', { name: /ask voice agents to wait/i }).uncheck();
+      await p.getByRole('switch', { name: /ask voice agents to wait/i }).uncheck();
     }
     await call.click();
     await state.filter({ hasText: 'answered' }).waitFor({ timeout: 25_000 });

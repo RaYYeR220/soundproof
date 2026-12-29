@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "compat": "pnpm --filter extension exec wxt build --mode test && node compat/run.ts",
+    "compat": "pnpm --filter extension exec wxt build --mode shipped && node compat/run.ts",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {

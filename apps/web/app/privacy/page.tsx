@@ -19,13 +19,13 @@ export default function Privacy() {
         <p>Their IRIS 5 model reads the signing, writes down what the site says, and makes the signed answers. They receive your camera picture, the sound of the site, and the text. Under their terms they may keep it and use it to train their models. Read their <a href="https://www.sign-speak.com/legal/customer">End User License Agreement</a> and <a href="https://www.sign-speak.com/legal/privacy">Privacy Policy</a>.</p>
 
         <h2>The site you sign to</h2>
-        <p>It gets the English you approved, as speech or as text, and the waiting line. It never gets your camera from us, and it isn't told that you sign.</p>
+        <p>It gets the English you approved, as speech or as text, and the waiting line. It never gets your camera from us, and we don't tell it that you sign. A site that goes looking could still notice that its microphone is not a usual one.</p>
 
         <h2>Soundproof</h2>
         <ul>
           <li>We store no video, no sound and no text.</li>
           <li>Our server hands out one-time passes to Sign-Speak and asks Sign-Speak to turn approved text into speech. It doesn't log the text.</li>
-          <li>To share the demo fairly we count sessions for a day. The counter's name is made from your internet address with a secret and changes daily. The address itself is not stored.</li>
+          <li>To share the demo fairly we count sessions, spoken characters and demo calls. A counter's name is made from your internet address with a secret, changes daily, and is deleted after about a day. The address itself is not stored.</li>
           <li>On our two demo pages the agent is a language model run by Venice.ai. It gets the conversation so it can answer.</li>
           <li>Corrections go to Sign-Speak only if you switch that on in Settings.</li>
           <li>No cookies, no analytics.</li>

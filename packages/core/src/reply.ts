@@ -1,5 +1,5 @@
 import type { MicBus } from './bus.ts';
-import { DEVICE_LABEL } from './mic.ts';
+import { ownTracks } from './mic.ts';
 
 /** Listens to whatever the site says out loud, without changing what it plays. */
 export interface ReplyTap {
@@ -120,7 +120,7 @@ export function installReplyTap(w: Window & typeof globalThis, bus: MicBus): Rep
   const tapped = new WeakSet<MediaStreamTrack>();
   async function tapStream(stream: MediaStream) {
     // The same track can reach us twice: from its connection and from the element that plays it.
-    const fresh = stream.getAudioTracks().filter((t) => !tapped.has(t) && t.label !== DEVICE_LABEL);
+    const fresh = stream.getAudioTracks().filter((t) => !tapped.has(t) && !ownTracks.has(t));
     if (!fresh.length || gone) return;
     for (const t of fresh) tapped.add(t);
     stream = new w.MediaStream(fresh);

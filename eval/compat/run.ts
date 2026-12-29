@@ -6,7 +6,8 @@ import { startRig } from '../../apps/extension/test/e2e/rig.ts';
 import { LEFT_OUT, SITES, type Site } from './sites.ts';
 
 /**
- * Does approved text reach voice sites nobody changed? The recognition result is written by this
+ * Does approved text reach voice sites nobody changed? Uses the build people download, and its icon is
+ * clicked the way they click it. The recognition result is written by this
  * script, so the table is about delivery. Reading ASL is measured elsewhere.
  *
  *   SIGN_SPEAK_API_KEY=... pnpm compat [parts of site names] [--shots folder]
@@ -42,6 +43,13 @@ function arrived(want: string, got: string): number {
   return hits.length / plain(want).length;
 }
 
+/** The phrase as the site shows it, without what was on the page before. */
+function shown(want: string, got: string): string {
+  const [a, b] = plain(want);
+  const at = got.toLowerCase().search(new RegExp(`\\b${a}\\b${b ? `\\W+${b}\\b` : ''}`));
+  return at < 0 ? got : got.slice(at).trim();
+}
+
 const read = (s: Site, p: Page) => s.result(p).then((r) => r?.trim() ?? '', () => '');
 async function wait(s: Site, p: Page, ms: number): Promise<string> {
   const until = Date.now() + ms;
@@ -63,13 +71,22 @@ for (const s of SITES.filter((x) => !only.length || only.some((o) => x.name.toLo
   let site: Page | undefined;
   let words = async () => '';
   try {
-    const { site: p, panel, state } = await rig.open(s.url);
+    const { site: p, panel, state } = await rig.open(s.url, s.first?.bind(s));
     site = p;
     words = () => state.innerText({ timeout: 500 });
     await p.bringToFront();
     await p.waitForTimeout(3_000);
+    const heard = () => state.filter({ hasText: /Sign when you like|answered/ }).waitFor({ timeout: 7_000 });
     await s.start(p);
-    await state.filter({ hasText: /Sign when you like|answered/ }).waitFor({ timeout: 8_000 });
+    // Some sites pick their recogniser while loading, before the click on our icon. The panel offers a reload.
+    row.reloaded = await heard().then(() => false, () => true);
+    if (row.reloaded) {
+      await panel.getByRole('button', { name: 'Reload the page' }).click();
+      await p.waitForLoadState('load', { timeout: 8_000 }).catch(() => {});
+      await p.waitForTimeout(3_000);
+      await s.start(p);
+      await heard();
+    }
     await rig.signed(s.phrase);
     await panel.getByRole('button', { name: /^Send to/ }).click();
     await state.filter({ hasText: /Waiting for|Ready|speaking/ }).waitFor({ timeout: 15_000 });
@@ -78,6 +95,7 @@ for (const s of SITES.filter((x) => !only.length || only.some((o) => x.name.toLo
     row.got = await wait(s, p, 10_000);
     row.words = arrived(s.phrase, row.got as string);
     row.works = (row.words as number) >= 0.8;
+    row.got = shown(s.phrase, row.got as string);
   } catch (e) {
     row.works = false;
     row.why = (e as Error).message.split('\n')[0]!.slice(0, 160);
