@@ -440,6 +440,19 @@ test('unfinished text never leaves the panel, not even in Flow', () => {
   expect(JSON.stringify(s.sent)).not.toContain('My internet');
 });
 
+test('an answer still in line to be signed is dropped when the person takes a turn', async () => {
+  const s = setup();
+  s.c.setAvatar(true);
+  s.page({ t: 'reply', id: 'a', text: 'Hi. How can I help?' });
+  // The first sentence is over and the second has not started: nothing is being signed at this moment.
+  s.emit({ type: 'avatar', signing: true });
+  s.emit({ type: 'avatar', signing: false });
+  s.signed('My internet stopped.');
+  expect(s.iris.hushAvatar).toHaveBeenCalledTimes(1);
+  await s.c.send();
+  expect(s.iris.hushAvatar).toHaveBeenCalledTimes(2);
+});
+
 test('losing the call keeps the English that was already read', () => {
   const s = setup();
   s.signed('Where is my order?');

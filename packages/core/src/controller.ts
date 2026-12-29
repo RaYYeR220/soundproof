@@ -148,7 +148,7 @@ export class Controller {
     }
     if (this.state.reading || this.state.turn.phase === 'saying') return;
     this.#resultBy = null;
-    if (this.state.avatarSigning) this.#iris!.hushAvatar();
+    this.#hush();
     this.#iris!.start(preroll);
     this.#set({ reading: true, manual, sendAt: null });
     this.#apply({ t: 'signing' });
@@ -204,7 +204,7 @@ export class Controller {
 
   /** The reply has been read. */
   read() {
-    if (this.state.avatarSigning) this.#iris?.hushAvatar();
+    this.#hush();
     this.#apply({ t: 'read' });
   }
 
@@ -214,6 +214,7 @@ export class Controller {
     const t = this.state.turn;
     if (t === before || t.phase !== 'saying') return;
     this.#set({ sendAt: null, voiceFailed: false });
+    this.#hush();
     this.#correct(t);
     const text = t.draft.trim();
     this.#turnId = ++this.#n;
@@ -265,6 +266,11 @@ export class Controller {
   /** Camera frames in the last `ms`, but never further back than the last stop. */
   #frames(ms: number, most: number) {
     return Math.round((Math.min(ms, most, Date.now() - this.#stoppedAt) / 1000) * (this.#o.fps ?? 30));
+  }
+
+  /** Drops what the avatar signs and what it still has in line, so an old answer never runs into a new one. */
+  #hush() {
+    if (this.state.avatar) this.#iris?.hushAvatar();
   }
 
   #open() {
