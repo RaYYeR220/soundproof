@@ -4,6 +4,10 @@
 
 Sign to a website that only listens. Soundproof reads your ASL with Sign-Speak's IRIS 5, shows you the English, and when you approve it the site hears it through its own microphone. The answer comes back as text and, if you like, in ASL. The site changes nothing.
 
+![Google Translate with the Soundproof panel next to it. The panel shows the signed question, "What time does the library close today?", and Google shows it in Spanish.](docs/media/translate.png)
+
+*Google Translate as Google made it. The question was signed.*
+
 [Try it in the browser](https://soundproof-seven.vercel.app/try) · [Five minutes for judges](JUDGES.md) · [What we claim, and what we don't](docs/CLAIMS.md)
 
 ## Why
@@ -47,6 +51,11 @@ Left out: DeepL Translator (speech needs an account), Bing search (shows no micr
 Both tables are written by `pnpm results` from [`eval/results`](eval/results). How they were made, and the targets we set before the first call: [`eval/agent`](eval/agent/README.md), [`eval/compat`](eval/compat/run.ts).
 
 ## How it works
+
+![A support call. On the left an avatar signs the site's answer, with the same words as text above it. Below it is what the caller signed.](docs/media/agent.png)
+
+*The site's spoken answer, as text and in ASL. Both signers are Sign-Speak's avatars.*
+
 
 ```mermaid
 flowchart LR
