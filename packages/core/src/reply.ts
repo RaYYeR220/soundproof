@@ -1,4 +1,5 @@
 import type { MicBus } from './bus';
+import { DEVICE_LABEL } from './mic';
 
 /** Listens to whatever the site says out loud, without changing what it plays. */
 export interface ReplyTap {
@@ -116,15 +117,20 @@ export function installReplyTap(w: Window & typeof globalThis, bus: MicBus): Rep
     for (const cb of speakingCbs) cb(on);
   }
 
+  const tapped = new WeakSet<MediaStreamTrack>();
   async function tapStream(stream: MediaStream) {
-    if (!stream.getAudioTracks().length) return;
+    // The same track can reach us twice: from its connection and from the element that plays it.
+    const fresh = stream.getAudioTracks().filter((t) => !tapped.has(t) && t.label !== DEVICE_LABEL);
+    if (!fresh.length || gone) return;
+    for (const t of fresh) tapped.add(t);
+    stream = new w.MediaStream(fresh);
     const node = await open();
     // Chrome keeps a remote WebRTC track silent in Web Audio until some media element plays it.
     const pump = new w.Audio();
     pump.muted = true;
+    pumps.add(pump);
     pump.srcObject = stream;
     void native.play.call(pump).catch(() => {});
-    pumps.add(pump);
     if (ctx!.state === 'suspended') void ctx!.resume();
     native.connect.call(ctx!.createMediaStreamSource(stream), node);
   }
@@ -156,7 +162,18 @@ export function installReplyTap(w: Window & typeof globalThis, bus: MicBus): Rep
     },
   });
 
-  // Media elements with a file or a media source. Streams are covered by the hook above.
+  // Media elements that play a stream, with play() or with autoplay.
+  const srcObject = Object.getOwnPropertyDescriptor(w.HTMLMediaElement.prototype, 'srcObject')!;
+  Object.defineProperty(w.HTMLMediaElement.prototype, 'srcObject', {
+    ...srcObject,
+    set(this: HTMLMediaElement, s: MediaProvider | null) {
+      srcObject.set!.call(this, s);
+      if (s instanceof w.MediaStream && !pumps.has(this as HTMLAudioElement))
+        this.addEventListener('playing', () => !this.muted && this.srcObject === s && void tapStream(s), { once: true });
+    },
+  });
+
+  // Media elements with a file or a media source.
   const seen = new WeakSet<HTMLMediaElement>();
   w.HTMLMediaElement.prototype.play = function () {
     const started = native.play.call(this);
@@ -177,6 +194,7 @@ export function installReplyTap(w: Window & typeof globalThis, bus: MicBus): Rep
       clearTimeout(quietTimer);
       w.AudioNode.prototype.connect = native.connect as AudioNode['connect'];
       w.HTMLMediaElement.prototype.play = native.play;
+      Object.defineProperty(w.HTMLMediaElement.prototype, 'srcObject', srcObject);
       w.RTCPeerConnection = native.PeerConnection;
       for (const p of pumps) p.srcObject = null;
       void ctx?.close();

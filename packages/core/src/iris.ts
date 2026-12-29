@@ -53,12 +53,17 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
   function end(reason: EndReason) {
     if (ended) return;
     ended = true;
+    window.removeEventListener('pagehide', leave);
     if (call)
       void fetch(call.url, { method: 'DELETE', headers: { authorization: `Bearer ${call.secret}` }, keepalive: true }).catch(() => {});
     pc?.close();
     void ctx.close();
     emit({ type: 'state', state: 'ended', reason });
   }
+
+  // A closed tab that says nothing keeps its place, and only two calls fit in an account.
+  const leave = () => end('hung-up');
+  window.addEventListener('pagehide', leave);
 
   async function connect() {
     emit({ type: 'state', state: 'connecting' });

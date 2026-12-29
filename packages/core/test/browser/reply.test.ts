@@ -109,3 +109,29 @@ test('hears it on a site whose content policy refuses the worklet', async () => 
   refuse.mockRestore();
   await ctx.close();
 });
+
+/** ElevenLabs' widget plays its agent this way, and only sets autoplay. */
+async function throughElement(label?: string) {
+  const ctx = new AudioContext();
+  const out = ctx.createMediaStreamDestination();
+  if (label) Object.defineProperty(out.stream.getAudioTracks()[0], 'label', { value: label });
+  const el = new Audio();
+  el.autoplay = true;
+  el.srcObject = out.stream;
+  await sleep(200);
+  await tone(ctx, out, 0.6);
+  await sleep(900);
+  el.srcObject = null;
+  await ctx.close();
+}
+
+test('hears an audio element that plays a stream made in the page', async () => {
+  await throughElement();
+  expect(peak).toBeGreaterThan(5_000);
+  expect(speaking[0]).toBe(true);
+});
+
+test('does not take the person’s own microphone for an answer', async () => {
+  await throughElement('Soundproof');
+  expect(peak).toBe(0);
+});
