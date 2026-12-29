@@ -61,6 +61,11 @@ export function startPageAgent(w: Window & typeof globalThis, port: Port): () =>
       case 'hush':
         bus.cancel();
         break;
+      case 'wait': {
+        const ok = !recognition.hub.listening && (await bus.play(m.audio).then(() => true, () => false));
+        post({ t: 'said', id: m.id, ok });
+        break;
+      }
       case 'say': {
         let ok = recognition.hub.final(m.text);
         if (!ok && m.audio) ok = await bus.play(m.audio).then(() => true, () => false);

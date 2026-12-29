@@ -47,6 +47,8 @@ export interface ControllerState {
 const IDLE_MS = 120_000;
 const MAX_CALL_MS = 8 * 60_000;
 const FLOW_DELAY_MS = 2_500;
+/** Most calls are up in five seconds. One that takes this long is stuck. */
+const CONNECT_MS = 14_000;
 /** A reading that never comes back must not leave the person waiting. */
 const RESULT_MS = 15_000;
 /** In our tests nothing at all was read at 80 kbit/s, and nearly everything at 1,500. */
@@ -82,6 +84,11 @@ export class Controller {
   /** The waiting line the site is hearing right now. */
   #lineId: string | null = null;
   #weakFor = 0;
+  /** What the site is listening with. Some open the microphone only to draw a level meter next to their recogniser. */
+  #ears = new Set<Via>();
+  #talks = false;
+  /** A call that never came up is tried once more before anybody is bothered. */
+  #secondTry = false;
 
   constructor(o: ControllerOptions) {
     this.#o = o;
@@ -103,6 +110,11 @@ export class Controller {
   /** Opens the call to Sign-Speak and arms the page. */
   start() {
     if (this.#open()) return;
+    this.#secondTry = false;
+    this.#connect();
+  }
+
+  #connect() {
     this.#startedAt = this.#activeAt = Date.now();
     this.#set({ call: 'connecting', reason: null, position: null });
     const iris = (this.#iris = this.#o.connect());
@@ -231,6 +243,8 @@ export class Controller {
         this.#set({ site: { url: m.url, title: m.title, midCall: m.midCall } });
         // A page that reloaded has forgotten us. Whatever it was listening with is gone.
         if (m.armed === false && this.#open()) {
+          this.#ears.clear();
+          this.#talks = false;
           this.#apply({ t: 'site-listening', on: false });
           this.#apply({ t: 'site-speaking', on: false });
           this.#apply({ t: 'said', ok: false });
@@ -239,12 +253,11 @@ export class Controller {
         }
         break;
       case 'listening':
-        if (m.on || m.via === this.state.via) {
-          this.#set({ via: m.on ? m.via : this.state.via });
-          this.#apply({ t: 'site-listening', on: m.on });
-          if (!m.on) this.#lineId = null;
-        }
-        if (m.on && m.via === 'microphone') void this.#waitingAudio().catch(() => {});
+        if (m.on) this.#ears.add(m.via);
+        else this.#ears.delete(m.via);
+        if (this.#ears.size) this.#set({ via: this.#ears.has('recognition') ? 'recognition' : 'microphone' });
+        else this.#lineId = null;
+        this.#apply({ t: 'site-listening', on: this.#ears.size > 0 });
         break;
       case 'said':
         if (m.id.startsWith('turn-')) this.#apply({ t: 'said', ok: m.ok });
@@ -252,6 +265,7 @@ export class Controller {
         this.#activeAt = Date.now();
         break;
       case 'reply':
+        this.#talks = true;
         this.#apply({ t: 'reply', id: m.id, text: m.text });
         if (this.state.avatar) this.#iris?.sign(m.text);
         break;
@@ -259,6 +273,10 @@ export class Controller {
         this.#iris?.audio(new Int16Array(m.pcm), m.rate);
         break;
       case 'speaking':
+        if (m.on && !this.#talks) {
+          this.#talks = true;
+          if (this.state.via === 'microphone') void this.#waitingAudio().catch(() => {});
+        }
         this.#apply({ t: 'site-speaking', on: m.on });
     }
   }
@@ -268,6 +286,11 @@ export class Controller {
       case 'state':
         if (e.state === 'ended') {
           this.#iris = undefined;
+          if (e.reason === 'network' && this.state.call === 'connecting' && !this.#secondTry) {
+            this.#secondTry = true;
+            this.#connect();
+            return;
+          }
           this.#beginWhenReady = false;
           this.#weakFor = 0;
           this.#set({ call: 'ended', reason: e.reason, reading: false, avatarSigning: false, weakLink: false });
@@ -332,15 +355,15 @@ export class Controller {
     const now = Date.now();
     const { turn, via, call, sendAt } = this.state;
     if (call !== 'off') {
-      const line = this.#floor.tick({ phase: turn.phase, siteSpeaking: turn.siteSpeaking, siteListening: turn.siteListening, lineOn: this.#lineId !== null, via, now });
+      const line = this.#floor.tick({ phase: turn.phase, siteSpeaking: turn.siteSpeaking, siteListening: turn.siteListening, talks: this.#talks, lineOn: this.#lineId !== null, via, now });
       if (line && this.askToWait)
         void this.#waitingAudio().then(
           (audio) => {
             // The person may have sent the turn while the audio was being made.
             const p = this.state.turn.phase;
-            if (p === 'saying' || p === 'ready') return;
+            if (p === 'saying' || p === 'ready' || this.state.via !== 'microphone' || !this.state.turn.siteListening) return;
             this.#lineId = `wait-${++this.#n}`;
-            this.#post({ t: 'say', id: this.#lineId, text: line, audio });
+            this.#post({ t: 'wait', id: this.#lineId, audio });
             this.#apply({ t: 'waited', text: line });
           },
           () => this.#set({ voiceFailed: true }),
@@ -353,6 +376,7 @@ export class Controller {
       this.#resultBy = null;
       this.#apply({ t: 'done', item: 'none', segments: [] });
     }
+    if (this.#iris && call === 'connecting' && now - this.#startedAt > CONNECT_MS) this.#iris.close('network');
     if (this.#iris && call === 'ready') {
       if (now - this.#startedAt > MAX_CALL_MS) this.#iris.close('time');
       else if (now - this.#activeAt > IDLE_MS && !this.state.reading) this.#iris.close('idle');

@@ -20,6 +20,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .go:hover { background: #fff; }
 .quiet { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .quiet:hover { text-decoration-thickness: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip { position: absolute; left: -999px; top: 8px; z-index: 9; background: #fff; color: var(--ink); padding: 10px 16px; border-radius: 22px; }
 .skip:focus { left: 8px; }
 @media (max-height: 800px) and (min-width: 1000px) { :root { --nav: 60px; } .go { height: 48px; } }

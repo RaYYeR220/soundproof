@@ -63,6 +63,26 @@ test('a page with speech recognition receives the approved text, and its spoken 
   expect(s.c.state.turn).toMatchObject({ siteSpeaking: false, phase: 'reading' });
 });
 
+test('the waiting line is sound only: a running recogniser never gets it as text', async () => {
+  const { port1, port2 } = new MessageChannel();
+  const detach = startPageAgent(window, channelPort(port1));
+  const panel = channelPort(port2);
+  const got: any[] = [];
+  panel.listen((m) => got.push(m));
+  panel.post({ t: 'arm', on: true });
+  await sleep(30);
+  const r = new (window as any).webkitSpeechRecognition();
+  const heard = vi.fn();
+  r.onresult = heard;
+  r.start();
+  panel.post({ t: 'wait', id: 'wait-1', audio: toneWav(0.2) });
+  await sleep(400);
+  expect(heard).not.toHaveBeenCalled();
+  expect(got).toContainEqual({ t: 'said', id: 'wait-1', ok: false });
+  r.abort();
+  detach();
+});
+
 test('a page with a microphone hears it, and what it plays back reaches recognition', async () => {
   await s.ready();
   const mic = await navigator.mediaDevices.getUserMedia({ audio: true });

@@ -5,6 +5,8 @@ import { ownConnections } from './reply.ts';
 
 const API = 'https://api.sign-speak.com';
 const METER_MS = 2_000;
+/** Sign-Speak refuses more than 64 at once, and a laptop with a VPN easily has 75. */
+const CANDIDATES = 50;
 
 export interface Mint {
   client_secret: string;
@@ -72,7 +74,8 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
     emit({ type: 'state', state: 'connecting' });
     const { client_secret: secret, ice_servers } = await o.mint();
     if (ended) return;
-    pc = new RTCPeerConnection({ iceServers: ice_servers });
+    // One transport for everything: a third of the addresses to try, and one thing that can fail.
+    pc = new RTCPeerConnection({ iceServers: ice_servers, bundlePolicy: 'max-bundle' });
     ownConnections.add(pc);
     events = pc.createDataChannel('sign-speak-events');
     events.onmessage = (m) => {
@@ -100,12 +103,14 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
 
     const pending: (RTCIceCandidate | null)[] = [];
     const trickle = () => {
-      if (!call || !pending.length) return;
-      void fetch(call.url, {
-        method: 'PATCH',
-        headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/trickle-ice-sdpfrag' },
-        body: sdpFragment(pc!, pending.splice(0)),
-      }).catch(() => {});
+      if (!call) return;
+      const kindOf = (mid: string) => pc!.getTransceivers().find((t) => t.mid === mid)?.receiver.track.kind ?? 'audio';
+      for (const body of sdpFragments(kindOf, pending.splice(0)))
+        void fetch(call.url, {
+          method: 'PATCH',
+          headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/trickle-ice-sdpfrag' },
+          body,
+        }).catch(() => {});
     };
     pc.onicecandidate = ({ candidate }) => {
       pending.push(candidate);
@@ -185,17 +190,17 @@ export function raiseStartBitrate(sdp: string): string {
   );
 }
 
-function sdpFragment(pc: RTCPeerConnection, candidates: (RTCIceCandidate | null)[]): string {
-  const byMid = new Map<string, string[]>();
-  let done = false;
-  for (const c of candidates) {
-    if (!c?.candidate) done = true;
-    else byMid.set(c.sdpMid!, [...(byMid.get(c.sdpMid!) ?? []), `a=${c.candidate}`]);
+type Candidate = Pick<RTCIceCandidate, 'candidate' | 'sdpMid'>;
+
+/** Network addresses the way WHIP wants them, in requests small enough for the server. */
+export function sdpFragments(kindOf: (mid: string) => string, candidates: (Candidate | null)[], most = CANDIDATES): string[] {
+  const real = candidates.filter((c): c is Candidate => !!c?.candidate);
+  const out: string[] = [];
+  for (let i = 0; i < real.length; i += most) {
+    const byMid = new Map<string, string[]>();
+    for (const c of real.slice(i, i + most)) byMid.set(c.sdpMid!, [...(byMid.get(c.sdpMid!) ?? []), `a=${c.candidate}`]);
+    out.push([...byMid].flatMap(([mid, lines]) => [`m=${kindOf(mid)} 9 UDP/TLS/RTP/SAVPF 0`, `a=mid:${mid}`, ...lines, '']).join('\r\n'));
   }
-  const lines = [...byMid].flatMap(([mid, list]) => {
-    const kind = pc.getTransceivers().find((t) => t.mid === mid)?.receiver.track.kind ?? 'audio';
-    return [`m=${kind} 9 UDP/TLS/RTP/SAVPF 0`, `a=mid:${mid}`, ...list];
-  });
-  if (done) lines.push('a=end-of-candidates');
-  return `${lines.join('\r\n')}\r\n`;
+  if (real.length < candidates.length) out.push(`${out.pop() ?? ''}a=end-of-candidates\r\n`);
+  return out;
 }

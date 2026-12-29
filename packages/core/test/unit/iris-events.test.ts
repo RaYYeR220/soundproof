@@ -1,5 +1,5 @@
 import { eventReader, readEvent } from '../../src/iris-events';
-import { raiseStartBitrate } from '../../src/iris';
+import { raiseStartBitrate, sdpFragments } from '../../src/iris';
 
 test('reads a live update and a result the way the API sends them', () => {
   expect(readEvent({ type: 'slr.transcript.delta', item_id: 'i', model: 'iris.5.glance', text: 'a b', segments: [{ id: 's1', start: 0, end: 1, status: 'final', text: 'a' }, { id: 's2', start: 1, end: 2, status: 'tentative', text: 'b' }] })).toEqual({
@@ -48,4 +48,16 @@ test('an answer that was never closed is not overwritten by the next one', () =>
     heard('You', 24.6, 24.66, 'item_a166'),
   ].map((e) => (e as { id: string }).id);
   expect(ids).toEqual(['item_3cec', 'item_3cec', 'item_3cec@15.18', 'item_3cec@15.18', 'item_a166']);
+});
+
+test('75 network addresses go out in requests the server accepts, none lost', () => {
+  const all = Array.from({ length: 75 }, (_, i) => ({ candidate: `candidate:${i} 1 udp 1 10.0.0.${i} 9 typ host`, sdpMid: i < 40 ? '0' : '1' }));
+  const bodies = sdpFragments((mid) => (mid === '0' ? 'audio' : 'video'), [...all, null]);
+  const count = (s: string) => s.match(/a=candidate/g)?.length ?? 0;
+  expect(bodies.map(count)).toEqual([50, 25]);
+  expect(bodies[0]).toMatch(/^m=audio 9 UDP\/TLS\/RTP\/SAVPF 0\r\na=mid:0\r\na=candidate:0 .*\r\n/);
+  expect(bodies[0]).toContain('\r\nm=video 9 UDP/TLS/RTP/SAVPF 0\r\na=mid:1\r\na=candidate:40 ');
+  expect(bodies[1]).toMatch(/a=candidate:74 .*\r\na=end-of-candidates\r\n$/);
+  expect(sdpFragments(() => 'audio', [null])).toEqual(['a=end-of-candidates\r\n']);
+  expect(sdpFragments(() => 'audio', [])).toEqual([]);
 });

@@ -41,6 +41,20 @@ test('a voice widget in another company’s frame hears it through its microphon
   await close();
 });
 
+test('a search box that opens the microphone too gets the search and nothing else', async () => {
+  const { site, panel, state, close } = await rig.open(`${SITE}/search.html`);
+  await site.getByRole('button', { name: 'Talk' }).click();
+  await state.filter({ hasText: 'Sign when you like' }).waitFor();
+  await rig.signed('Library hours.');
+  await panel.locator('.sp-phrase textarea').waitFor();
+  // Longer than any voice agent is left without a word.
+  await site.waitForTimeout(6_500);
+  await panel.getByRole('button', { name: /^Send to/ }).click();
+  await site.locator('#heard', { hasText: 'Library' }).waitFor();
+  expect(await site.locator('#heard').innerText()).toBe('[Library hours.]');
+  await close();
+});
+
 test('closing the panel gives the site its real microphone back', async () => {
   const { site, close, panel } = await rig.open(`${SITE}/shop.html`);
   await panel.close();

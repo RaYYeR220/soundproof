@@ -3,7 +3,7 @@ import type { IrisSession } from '../../src/iris';
 import type { IrisEvent } from '../../src/iris-events';
 import type { FromPage, ToPage } from '../../src/protocol';
 
-function setup(over: { say?: (t: string) => Promise<ArrayBuffer>; via?: 'microphone' | 'recognition' } = {}) {
+function setup(over: { say?: (t: string) => Promise<ArrayBuffer>; via?: 'microphone' | 'recognition'; talks?: boolean } = {}) {
   let fromPage: (m: FromPage) => void = () => {};
   let emit: (e: IrisEvent) => void = () => {};
   const sent: ToPage[] = [];
@@ -22,12 +22,17 @@ function setup(over: { say?: (t: string) => Promise<ArrayBuffer>; via?: 'microph
   });
   c.start();
   emit({ type: 'state', state: 'ready' });
+  if (over.via === 'microphone' && over.talks !== false) {
+    fromPage({ t: 'speaking', on: true });
+    fromPage({ t: 'speaking', on: false });
+  }
   fromPage({ t: 'listening', via: over.via ?? 'recognition', on: true });
   return {
     c, iris, say, sent, feedback, connect,
     page: (m: FromPage) => fromPage(m),
     emit: (e: IrisEvent) => emit(e),
     said: () => sent.filter((m) => m.t === 'say'),
+    waits: () => sent.filter((m) => m.t === 'wait'),
     signed(...texts: string[]) {
       c.begin();
       c.finish();
@@ -155,7 +160,7 @@ test('a voice agent left waiting hears one line, shown on screen too', async () 
   const s = setup({ via: 'microphone' });
   s.c.begin();
   await vi.advanceTimersByTimeAsync(5_400);
-  expect(s.said()).toEqual([expect.objectContaining({ id: 'wait-1', text: WAITING_LINE })]);
+  expect(s.waits()).toEqual([expect.objectContaining({ id: 'wait-1' })]);
   expect(s.c.state.turn.log).toEqual([{ who: 'soundproof', text: WAITING_LINE }]);
   expect(s.c.state.turn.phase).toBe('signing');
 });
@@ -165,19 +170,19 @@ test('switched off, it never speaks for the person', async () => {
   s.c.askToWait = false;
   s.c.begin();
   await vi.advanceTimersByTimeAsync(20_000);
-  expect(s.said()).toHaveLength(0);
+  expect(s.waits()).toHaveLength(0);
 });
 
 test('the next line waits for the agent to answer the first', async () => {
   const s = setup({ via: 'microphone' });
   s.c.begin();
   await vi.advanceTimersByTimeAsync(9_000);
-  expect(s.said()).toHaveLength(1);
+  expect(s.waits()).toHaveLength(1);
   s.page({ t: 'said', id: 'wait-1', ok: true });
   await vi.advanceTimersByTimeAsync(4_600);
-  expect(s.said()).toHaveLength(1);
+  expect(s.waits()).toHaveLength(1);
   await vi.advanceTimersByTimeAsync(800);
-  expect(s.said()).toHaveLength(2);
+  expect(s.waits()).toHaveLength(2);
 });
 
 test('a call that ends in the middle of the line does not silence the next call', async () => {
@@ -187,7 +192,7 @@ test('a call that ends in the middle of the line does not silence the next call'
   s.page({ t: 'listening', via: 'microphone', on: false });
   s.page({ t: 'listening', via: 'microphone', on: true });
   await vi.advanceTimersByTimeAsync(5_400);
-  expect(s.said()).toHaveLength(2);
+  expect(s.waits()).toHaveLength(2);
 });
 
 test('a page that reloads while the text is on its way gives the text back', async () => {
@@ -203,7 +208,35 @@ test('the waiting line stays out of a site that takes text', async () => {
   const s = setup();
   s.c.begin();
   await vi.advanceTimersByTimeAsync(20_000);
-  expect(s.said()).toHaveLength(0);
+  expect(s.waits()).toHaveLength(0);
+});
+
+test('a search box that opens the microphone next to its recogniser never gets the waiting line', async () => {
+  // Google Search does this. The line became the search.
+  const s = setup({ via: 'recognition' });
+  s.page({ t: 'listening', via: 'microphone', on: true });
+  expect(s.c.state.via).toBe('recognition');
+  s.page({ t: 'speaking', on: true });
+  s.page({ t: 'speaking', on: false });
+  s.c.begin();
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(s.waits()).toHaveLength(0);
+});
+
+test('dictation through a microphone never gets the waiting line', async () => {
+  const s = setup({ via: 'microphone', talks: false });
+  s.c.begin();
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(s.waits()).toHaveLength(0);
+});
+
+test('the site listens as long as one of its ears is open', () => {
+  const s = setup({ via: 'recognition' });
+  s.page({ t: 'listening', via: 'microphone', on: true });
+  s.page({ t: 'listening', via: 'recognition', on: false });
+  expect(s.c.state).toMatchObject({ via: 'microphone', turn: { siteListening: true } });
+  s.page({ t: 'listening', via: 'microphone', on: false });
+  expect(s.c.state.turn.siteListening).toBe(false);
 });
 
 test('the reply is written down, and signed when the avatar is on', () => {
@@ -250,6 +283,30 @@ test('a page that reloads is switched on again and starts from not listening', (
   expect(s.c.state.turn.siteListening).toBe(false);
   s.page({ t: 'hello', url: 'https://x.test/', title: 'X', armed: true, midCall: false });
   expect(s.sent).toHaveLength(1);
+});
+
+test('a call that never came up is tried once more, then the person is told', async () => {
+  const s = setup();
+  s.emit({ type: 'state', state: 'ended', reason: 'network' });
+  expect(s.c.state).toMatchObject({ call: 'ended', reason: 'network' });
+  expect(s.connect).toHaveBeenCalledTimes(1);
+  s.c.start();
+  s.emit({ type: 'state', state: 'ended', reason: 'network' });
+  expect(s.connect).toHaveBeenCalledTimes(3);
+  expect(s.c.state.call).toBe('connecting');
+  s.emit({ type: 'state', state: 'ended', reason: 'network' });
+  expect(s.c.state.call).toBe('ended');
+  expect(s.connect).toHaveBeenCalledTimes(3);
+});
+
+test('a call that hangs while connecting is given up on, and what the person wanted is remembered', async () => {
+  const s = setup();
+  s.iris.close('hung-up');
+  s.c.begin();
+  await vi.advanceTimersByTimeAsync(14_500);
+  expect(s.connect).toHaveBeenCalledTimes(3);
+  s.emit({ type: 'state', state: 'ready' });
+  expect(s.c.state).toMatchObject({ call: 'ready', reading: true });
 });
 
 test('losing the call keeps the English that was already read', () => {

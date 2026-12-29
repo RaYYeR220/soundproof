@@ -68,6 +68,7 @@ export default function Try() {
     <div className={css.page}>
       <header className={css.bar}><Nav /></header>
       <main id="main" className={css.split}>
+        <h1 className="sr">Try signing to a voice site</h1>
         <div className={css.panel} data-sample={sample ? '' : undefined}>
           {controller ? (
             <SigningPanel controller={controller} camera={camera.current!} site="Northwind">

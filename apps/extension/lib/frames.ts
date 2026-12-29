@@ -80,7 +80,7 @@ export function framesPort(): { port: Port; add(link: FrameLink): void; count():
       post(message) {
         const m = message as ToPage;
         if (m.t === 'arm') armed = m.on;
-        if (m.t !== 'say') return links.forEach((l) => l.post(m));
+        if (m.t !== 'say' && m.t !== 'wait') return links.forEach((l) => l.post(m));
         const to = active === undefined ? undefined : links.get(active);
         if (!to) return emit({ t: 'said', id: m.id, ok: false });
         pending.set(m.id, active!);

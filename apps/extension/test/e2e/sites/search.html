@@ -1,0 +1,13 @@
+<!doctype html>
+<title>Search with a level meter</title>
+<button id="talk">Talk</button>
+<p id="heard"></p>
+<script>
+  // Google Search does the same: the microphone draws the meter, the recogniser does the listening.
+  document.getElementById('talk').onclick = async () => {
+    await navigator.mediaDevices.getUserMedia({ audio: true });
+    const r = new webkitSpeechRecognition();
+    r.onresult = (e) => (document.getElementById('heard').textContent += `[${e.results[0][0].transcript}]`);
+    r.start();
+  };
+</script>

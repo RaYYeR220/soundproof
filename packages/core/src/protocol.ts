@@ -13,6 +13,8 @@ export type ToPage =
   | { t: 'interim'; text: string }
   /** `audio` goes to the microphone; a page with its own recogniser takes the text and ignores it. */
   | { t: 'say'; id: string; text: string; audio?: ArrayBuffer }
+  /** The waiting line. Sound only: it must never end up in a recogniser as if the person had said it. */
+  | { t: 'wait'; id: string; audio: ArrayBuffer }
   | { t: 'hush' };
 
 export type FromPage =

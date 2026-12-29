@@ -4,6 +4,8 @@ export interface FloorInput {
   phase: Phase;
   siteSpeaking: boolean;
   siteListening: boolean;
+  /** The site has said something. Search and dictation never do, and would take the line for text. */
+  talks: boolean;
   /** Our own line is being said right now. */
   lineOn: boolean;
   via: 'microphone' | 'recognition' | null;
@@ -25,7 +27,7 @@ export class Floor {
   tick(i: FloorInput): string | null {
     if (i.phase === 'saying') this.#said = 0;
     const busy = i.phase === 'signing' || i.phase === 'checking' || i.phase === 'reading';
-    if (!busy || i.siteSpeaking || i.lineOn || !i.siteListening || i.via !== 'microphone') {
+    if (!busy || i.siteSpeaking || i.lineOn || !i.talks || !i.siteListening || i.via !== 'microphone') {
       // The agent's patience starts when the last word is over, whoever said it.
       this.#quietSince = i.siteSpeaking || i.lineOn ? i.now : null;
       return null;
