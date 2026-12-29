@@ -20,3 +20,4 @@ __screenshots__/
 apps/web/public/soundproof-page.js
 next-env.d.ts
 *.tsbuildinfo
+eval/stopped.png

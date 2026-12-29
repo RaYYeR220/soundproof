@@ -7,6 +7,13 @@ export interface Segment {
   status: 'tentative' | 'finalizing' | 'final';
 }
 
+/** One thing that was signed: what it was read as, and what the person made of it. */
+export interface Phrase {
+  id: string;
+  read: string;
+  text: string;
+}
+
 export type Entry = { who: 'you' | 'soundproof'; text: string } | { who: 'site'; text: string; id: string };
 
 export interface Turn {
@@ -14,11 +21,12 @@ export interface Turn {
   /** Live English that is locked, and live English that may still change. Neither can be sent. */
   settled: string;
   live: string;
-  /** English of the finished turn, as read or as corrected. The only text that can be sent. */
+  /** The finished turn, phrase by phrase, as read or as corrected. */
+  phrases: Phrase[];
+  /** The same as one text. The only text that can be sent. */
   draft: string;
-  edited: boolean;
-  /** What was read, before any correction. */
-  segments: Segment[];
+  /** The phrase that is being signed again, if any. */
+  redo: number | null;
   /** The last thing signed could not be read. */
   missed: boolean;
   siteListening: boolean;
@@ -34,7 +42,9 @@ export type TurnEvent =
   | { t: 'idle' }
   | { t: 'delta'; item: string; segments: Segment[] }
   | { t: 'done'; item: string; segments: Segment[] }
-  | { t: 'edit'; text: string }
+  | { t: 'edit'; at: number; text: string }
+  | { t: 'remove'; at: number }
+  | { t: 'redo'; at: number }
   | { t: 'again' }
   | { t: 'send' }
   | { t: 'said'; ok: boolean }
@@ -45,13 +55,14 @@ export type TurnEvent =
   | { t: 'reply'; id: string; text: string };
 
 export const blank = (): Turn => ({
-  phase: 'ready', settled: '', live: '', draft: '', edited: false, segments: [], missed: false,
+  phase: 'ready', settled: '', live: '', phrases: [], draft: '', redo: null, missed: false,
   siteListening: false, siteSpeaking: false, log: [], dropped: [], item: null,
 });
 
 const join = (parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(' ');
 const texts = (s: Segment[]) => join(s.map((x) => x.text));
-const cleared = { draft: '', edited: false, segments: [], settled: '', live: '', item: null } satisfies Partial<Turn>;
+const cleared = { phrases: [], draft: '', redo: null, settled: '', live: '', item: null } satisfies Partial<Turn>;
+const withPhrases = (phrases: Phrase[]) => ({ phrases, draft: join(phrases.map((p) => p.text)) });
 
 export function reduce(t: Turn, e: TurnEvent): Turn {
   switch (e.t) {
@@ -72,12 +83,14 @@ export function reduce(t: Turn, e: TurnEvent): Turn {
     case 'done': {
       if (t.dropped.includes(e.item) || t.phase === 'saying') return t;
       const good = e.segments.filter((s) => !isJunk(s.text));
-      const draft = join([t.draft, texts(good)]);
+      const read = good.map(({ id, text }) => ({ id, read: text.trim(), text: text.trim() }));
+      // A phrase that was signed again takes the old one's place, unless there is nothing to put there.
+      const phrases = t.redo === null || !read.length ? [...t.phrases, ...read] : t.phrases.toSpliced(t.redo, 1, ...read);
       return {
         ...t,
-        phase: draft ? 'checking' : 'ready',
-        draft,
-        segments: [...t.segments, ...good],
+        ...withPhrases(phrases),
+        phase: phrases.length ? 'checking' : 'ready',
+        redo: null,
         missed: good.length === 0,
         settled: '',
         live: '',
@@ -85,7 +98,16 @@ export function reduce(t: Turn, e: TurnEvent): Turn {
       };
     }
     case 'edit':
-      return t.phase === 'checking' ? { ...t, draft: e.text, edited: true } : t;
+      return t.phase === 'checking' && t.phrases[e.at]
+        ? { ...t, ...withPhrases(t.phrases.with(e.at, { ...t.phrases[e.at]!, text: e.text })) }
+        : t;
+    case 'remove': {
+      if (t.phase !== 'checking' || !t.phrases[e.at]) return t;
+      const phrases = t.phrases.toSpliced(e.at, 1);
+      return { ...t, ...withPhrases(phrases), missed: false, phase: phrases.length ? 'checking' : 'ready' };
+    }
+    case 'redo':
+      return t.phase === 'checking' && t.phrases[e.at] ? { ...t, redo: e.at } : t;
     case 'again':
       return { ...t, ...cleared, phase: 'ready', missed: false, dropped: t.item ? [...t.dropped, t.item] : t.dropped };
     case 'send':

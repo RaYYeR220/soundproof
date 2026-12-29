@@ -5,7 +5,7 @@ import { cameraProblem, canResume, headline } from '../src/words';
 
 const state = (turn: Partial<ControllerState['turn']> = {}, over: Partial<ControllerState> = {}): ControllerState => ({
   turn: { ...blank(), ...turn }, call: 'ready', position: null, reason: null, site: null, via: null, mode: 'check',
-  avatar: false, avatarSigning: false, reading: false, heldSince: null, sendAt: null, voiceFailed: false, ...over,
+  avatar: false, avatarSigning: false, reading: false, heldSince: null, sendAt: null, voiceFailed: false, weakLink: false, ...over,
 });
 const you = { who: 'you' as const, text: 'Hi.' };
 const site = { who: 'site' as const, id: 'a', text: 'Hello.' };

@@ -37,15 +37,26 @@ export function SigningPanel({ controller, camera, site, children }: PanelProps)
 
       <div className="sp-english">
         {review ? (
-          <>
-            <label htmlFor="sp-draft">{site} will hear</label>
-            <textarea id="sp-draft" value={turn.draft} readOnly={turn.phase === 'saying'} onChange={(e) => controller.edit(e.target.value)} rows={3} maxLength={400} />
-          </>
+          <fieldset className="sp-phrases" disabled={turn.phase === 'saying'}>
+            <legend>{site} will hear</legend>
+            {turn.phrases.map((p, at) => (
+              <div key={p.id} className="sp-phrase">
+                <textarea aria-label={`Phrase ${at + 1} of ${turn.phrases.length}`} value={p.text} onChange={(e) => controller.edit(at, e.target.value)} rows={1} maxLength={400} />
+                {turn.phrases.length > 1 && (
+                  <>
+                    <button type="button" aria-label={`Sign phrase ${at + 1} again`} onClick={() => controller.redo(at)}>Sign again</button>
+                    <button type="button" aria-label={`Remove phrase ${at + 1}`} onClick={() => controller.remove(at)}>Remove</button>
+                  </>
+                )}
+              </div>
+            ))}
+          </fieldset>
         ) : (
           <p className="sp-live">
+            {turn.phrases.map((p, at) => (at === turn.redo ? <s key={p.id}>{p.text} </s> : <b key={p.id}>{p.text} </b>))}
             {turn.settled && <b>{turn.settled} </b>}
             {turn.live && <span>{turn.live}</span>}
-            {!turn.settled && !turn.live && <em>{turn.phase === 'signing' ? 'Your English appears here' : ' '}</em>}
+            {!turn.settled && !turn.live && !turn.phrases.length && <em>{turn.phase === 'signing' ? 'Your English appears here' : ' '}</em>}
           </p>
         )}
       </div>
@@ -86,17 +97,21 @@ export function SigningPanel({ controller, camera, site, children }: PanelProps)
               Send to {site}
             </button>
             {s.sendAt !== null && <button type="button" onClick={() => controller.hold()}>Wait, don't send</button>}
-            <button type="button" disabled={turn.phase === 'saying'} onClick={() => controller.again()}>Sign it again</button>
+            <button type="button" disabled={turn.phase === 'saying'} onClick={() => controller.again()}>Start over</button>
           </>
         )}
       </div>
       <p className="sp-hint">
         {s.voiceFailed
           ? "The voice for this site couldn't be made. Your text is still here, try sending again."
+          : s.weakLink
+            ? 'Your connection is thin right now, so signing may be misread. Move closer to the router or close other calls.'
           : s.sendAt !== null
             ? 'Sending in a moment.'
             : review
-              ? 'You can change the text, or keep signing to add to it.'
+              ? turn.missed
+                ? "I couldn't read the last part. Sign it again, or send what is here."
+                : 'You can change the text, or keep signing to add to it.'
               : s.call === 'ready' && !s.reading
                 ? 'Or just start. It notices when your hands move, and when they rest.'
                 : ' '}

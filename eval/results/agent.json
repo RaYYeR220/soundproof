@@ -77,6 +77,337 @@
         "who": "agent",
         "text": "You are very welcome, and have a wonderful day."
       }
+    ],
+    "intoSilence": 0
+  },
+  {
+    "arm": "no-line",
+    "call": "conv_4501mazkmc9xe15bwh0sm9p27xjk",
+    "date": "2026-12-29",
+    "seconds": 80,
+    "drafts": [
+      "My internet stopped working this morning.",
+      "Can you send the technician tomorrow morning?",
+      "Thank you for your help."
+    ],
+    "stillThere": 2,
+    "delivered": 3,
+    "said": [
+      {
+        "at": 0,
+        "who": "agent",
+        "text": "Hi, this is Northwind Internet support. How can I help?"
+      },
+      {
+        "at": 10,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 11,
+        "who": "agent",
+        "text": "Are you still there?"
+      },
+      {
+        "at": 19,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 20,
+        "who": "agent",
+        "text": "Please let me know if you are there or if you need..."
+      },
+      {
+        "at": 22,
+        "who": "caller",
+        "text": "My internet stopped working this morning."
+      },
+      {
+        "at": 25,
+        "who": "agent",
+        "text": "I am sorry to hear that, let us try restarting your router to see if that helps."
+      },
+      {
+        "at": 37,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 38,
+        "who": "agent",
+        "text": "Did you have a chance to try restarting your router yet?"
+      },
+      {
+        "at": 48,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 48,
+        "who": "agent",
+        "text": "Are you still there with me?"
+      },
+      {
+        "at": 50,
+        "who": "caller",
+        "text": "Can you send the technician tomorrow morning?"
+      },
+      {
+        "at": 52,
+        "who": "agent",
+        "text": "I can certainly help you schedule a technician for tomorrow morning."
+      },
+      {
+        "at": 63,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 63,
+        "who": "agent",
+        "text": "Shall I go ahead and book that technician appointment for you now?"
+      },
+      {
+        "at": 72,
+        "who": "caller",
+        "text": "Thank you for your help."
+      },
+      {
+        "at": 74,
+        "who": "agent",
+        "text": "You are very welcome, and your appointment is all set for tomorrow morning."
+      }
+    ],
+    "intoSilence": 5
+  },
+  {
+    "arm": "line",
+    "call": "conv_3401mazkqxene288n87dmd371pbm",
+    "date": "2026-12-29",
+    "seconds": 76,
+    "drafts": [
+      "My internet stopped working this morning.",
+      "Can you send the technician tomorrow morning?",
+      "Thank you for your help."
+    ],
+    "stillThere": 0,
+    "intoSilence": 0,
+    "delivered": 3,
+    "said": [
+      {
+        "at": 0,
+        "who": "agent",
+        "text": "Hi, this is Northwind Internet support. How can I help?"
+      },
+      {
+        "at": 9,
+        "who": "caller",
+        "text": "One moment, please. I'm not done yet."
+      },
+      {
+        "at": 11,
+        "who": "agent",
+        "text": "Take your time, I am right here when you are ready."
+      },
+      {
+        "at": 21,
+        "who": "caller",
+        "text": "One moment, please. I'm not done yet."
+      },
+      {
+        "at": 24,
+        "who": "agent",
+        "text": "..."
+      },
+      {
+        "at": 24,
+        "who": "caller",
+        "text": "My internet stopped working this morning."
+      },
+      {
+        "at": 26,
+        "who": "agent",
+        "text": "I can help you troubleshoot that right away."
+      },
+      {
+        "at": 35,
+        "who": "caller",
+        "text": "One moment, please. I'm not done yet."
+      },
+      {
+        "at": 38,
+        "who": "agent",
+        "text": "Take your time, let me know when you are ready to proceed."
+      },
+      {
+        "at": 48,
+        "who": "caller",
+        "text": "Can you send the technician tomorrow morning?"
+      },
+      {
+        "at": 51,
+        "who": "agent",
+        "text": "I can certainly schedule a technician visit for tomorrow morning for you."
+      },
+      {
+        "at": 60,
+        "who": "caller",
+        "text": "One moment, please. I'm not done yet."
+      },
+      {
+        "at": 63,
+        "who": "agent",
+        "text": "Take your time and let me know when you are ready."
+      },
+      {
+        "at": 70,
+        "who": "caller",
+        "text": "Thank you for your help."
+      },
+      {
+        "at": 72,
+        "who": "agent",
+        "text": "You are very welcome, have a great day."
+      }
+    ]
+  },
+  {
+    "arm": "silence",
+    "call": "conv_9801mazktke9f13rsft32jdw2kvq",
+    "date": "2026-12-29",
+    "seconds": 39,
+    "drafts": [],
+    "stillThere": 2,
+    "intoSilence": 3,
+    "delivered": 0,
+    "said": [
+      {
+        "at": 0,
+        "who": "agent",
+        "text": "Hi, this is Northwind Internet support. How can I help?"
+      },
+      {
+        "at": 10,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 11,
+        "who": "agent",
+        "text": "Are you still there?"
+      },
+      {
+        "at": 19,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 20,
+        "who": "agent",
+        "text": "Please let me know if you are still there so I can assist you."
+      },
+      {
+        "at": 30,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 31,
+        "who": "agent",
+        "text": "It seems like you might be having trouble, so just let me know when you are ready to talk."
+      }
+    ]
+  },
+  {
+    "arm": "no-line",
+    "call": "conv_8801mazkw9fvfezs0wekt2spwjpd",
+    "date": "2026-12-29",
+    "seconds": 72,
+    "drafts": [
+      "My internet stopped working this morning.",
+      "Can you send a technician tomorrow morning?",
+      "Thank you for your help."
+    ],
+    "stillThere": 3,
+    "intoSilence": 4,
+    "delivered": 3,
+    "said": [
+      {
+        "at": 0,
+        "who": "agent",
+        "text": "Hi, this is Northwind Internet support. How can I help?"
+      },
+      {
+        "at": 10,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 11,
+        "who": "agent",
+        "text": "Are you still there?"
+      },
+      {
+        "at": 19,
+        "who": "caller",
+        "text": "My internet stopped working this morning."
+      },
+      {
+        "at": 23,
+        "who": "agent",
+        "text": "I can help you troubleshoot your connection right now."
+      },
+      {
+        "at": 33,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 33,
+        "who": "agent",
+        "text": "Are you still there?"
+      },
+      {
+        "at": 42,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 43,
+        "who": "agent",
+        "text": "Please let me know if you are still..."
+      },
+      {
+        "at": 44,
+        "who": "caller",
+        "text": "Can you send a technician tomorrow morning?"
+      },
+      {
+        "at": 47,
+        "who": "agent",
+        "text": "I can certainly schedule a technician for you tomorrow morning."
+      },
+      {
+        "at": 57,
+        "who": "caller",
+        "text": "..."
+      },
+      {
+        "at": 58,
+        "who": "agent",
+        "text": "Are you still there?"
+      },
+      {
+        "at": 65,
+        "who": "caller",
+        "text": "Thank you for your help."
+      },
+      {
+        "at": 67,
+        "who": "agent",
+        "text": "You are very welcome, and have a great day."
+      }
     ]
   }
 ]

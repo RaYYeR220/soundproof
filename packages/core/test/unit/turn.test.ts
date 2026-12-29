@@ -32,7 +32,7 @@ test('live text alone can never be sent', () => {
 test('a finished turn is there to check, phrase by phrase', () => {
   const t = run(signing, idle, done('a', 'My internet stopped.', 'It was this morning.'));
   expect(t).toMatchObject({ phase: 'checking', draft: 'My internet stopped. It was this morning.', live: '', settled: '' });
-  expect(t.segments.map((s) => s.id)).toEqual(['a-0', 'a-1']);
+  expect(t.phrases.map((s) => s.id)).toEqual(['a-0', 'a-1']);
 });
 
 test('signing on after a pause adds to the turn instead of replacing it', () => {
@@ -42,13 +42,13 @@ test('signing on after a pause adds to the turn instead of replacing it', () => 
 });
 
 test('an edit survives late updates and later phrases', () => {
-  const t = run(signing, done('a', 'Please contact us.'), { t: 'edit', text: 'My internet stopped.' }, delta('a', seg('x', 'Please', 'final')), signing, done('b', 'Twice.'));
+  const t = run(signing, done('a', 'Please contact us.'), { t: 'edit', at: 0, text: 'My internet stopped.' }, delta('a', seg('x', 'Please', 'final')), signing, done('b', 'Twice.'));
   expect(t.draft).toBe('My internet stopped. Twice.');
 });
 
 test('signing again starts the turn over', () => {
   const t = run(signing, done('a', 'Please contact us.'), { t: 'again' });
-  expect(t).toMatchObject({ phase: 'ready', draft: '', segments: [] });
+  expect(t).toMatchObject({ phase: 'ready', draft: '', phrases: [] });
 });
 
 test('a late result for a turn that was dropped is ignored', () => {
@@ -79,7 +79,7 @@ test('sending needs text and a site that is listening', () => {
   expect(reduce(ready, { t: 'send' }).phase).toBe('checking');
   const open = reduce(ready, listening);
   expect(reduce(open, { t: 'send' }).phase).toBe('saying');
-  expect(reduce(reduce(open, { t: 'edit', text: '  ' }), { t: 'send' }).phase).toBe('checking');
+  expect(reduce(reduce(open, { t: 'edit', at: 0, text: '  ' }), { t: 'send' }).phase).toBe('checking');
 });
 
 test('the text stays when the site stops listening while it is being checked', () => {
@@ -88,7 +88,7 @@ test('the text stays when the site stops listening while it is being checked', (
 });
 
 test('a sent turn moves into the conversation with what was signed and what was said', () => {
-  const t = run(listening, signing, done('a', 'I want two pizza.'), { t: 'edit', text: 'I want two pizzas.' }, { t: 'send' }, { t: 'said', ok: true });
+  const t = run(listening, signing, done('a', 'I want two pizza.'), { t: 'edit', at: 0, text: 'I want two pizzas.' }, { t: 'send' }, { t: 'said', ok: true });
   expect(t).toMatchObject({ phase: 'ready', draft: '' });
   expect(t.log).toEqual([{ who: 'you', text: 'I want two pizzas.' }]);
 });
@@ -132,7 +132,35 @@ test('hands down with no result yet stays put until the result comes', () => {
   expect(run(signing, idle).phase).toBe('signing');
 });
 
+const two = done('a', 'I want two pizza.', 'Now.');
+
 test('what was read is kept next to what was sent, for corrections', () => {
-  const t: Turn = run(listening, signing, done('a', 'I want two pizza.', 'Now.'), { t: 'edit', text: 'I want two pizzas. Now.' });
-  expect(t.segments.map((s) => s.text)).toEqual(['I want two pizza.', 'Now.']);
+  const t: Turn = run(listening, signing, two, { t: 'edit', at: 0, text: 'I want two pizzas.' });
+  expect(t.phrases).toEqual([
+    { id: 'a-0', read: 'I want two pizza.', text: 'I want two pizzas.' },
+    { id: 'a-1', read: 'Now.', text: 'Now.' },
+  ]);
+  expect(t.draft).toBe('I want two pizzas. Now.');
+});
+
+test('a phrase signed again takes the place of the old one', () => {
+  const t = run(signing, two, { t: 'redo', at: 0 }, signing, done('b', 'I want ten pizzas.'));
+  expect(t).toMatchObject({ phase: 'checking', draft: 'I want ten pizzas. Now.', redo: null });
+});
+
+test('a second try that can’t be read leaves the first one where it was', () => {
+  const t = run(signing, two, { t: 'redo', at: 0 }, signing, done('b'));
+  expect(t).toMatchObject({ phase: 'checking', draft: 'I want two pizza. Now.', redo: null, missed: true });
+});
+
+test('after a second try, signing on adds again', () => {
+  const t = run(signing, two, { t: 'redo', at: 0 }, signing, done('b', 'One.'), signing, done('c', 'Thanks.'));
+  expect(t.draft).toBe('One. Now. Thanks.');
+});
+
+test('phrases can be taken out, down to none', () => {
+  const t = run(signing, two, { t: 'remove', at: 0 });
+  expect(t).toMatchObject({ phase: 'checking', draft: 'Now.' });
+  expect(reduce(t, { t: 'remove', at: 0 })).toMatchObject({ phase: 'ready', draft: '', phrases: [] });
+  expect(reduce(t, { t: 'remove', at: 5 })).toBe(t);
 });

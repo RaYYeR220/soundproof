@@ -12,4 +12,4 @@ export { installRecognition, type RecognitionHub } from './recognition.ts';
 export type { EndReason } from './reasons.ts';
 export { installReplyTap, type ReplyTap } from './reply.ts';
 export { installSpeechTap } from './speech.ts';
-export { blank, type Entry, reduce, type Segment, type Turn, type TurnEvent } from './turn.ts';
+export { blank, type Entry, type Phrase, reduce, type Segment, type Turn, type TurnEvent } from './turn.ts';

@@ -38,13 +38,17 @@ export interface ControllerState {
   sendAt: number | null;
   /** The voice for the microphone could not be made. */
   voiceFailed: boolean;
+  /** Too little video gets through for hands to be readable. */
+  weakLink: boolean;
 }
 
 const IDLE_MS = 120_000;
 const MAX_CALL_MS = 8 * 60_000;
 const FLOW_DELAY_MS = 2_500;
 /** A reading that never comes back must not leave the person waiting. */
-const RESULT_MS = 10_000;
+const RESULT_MS = 15_000;
+/** In our tests nothing at all was read at 80 kbit/s, and nearly everything at 1,500. */
+const WEAK_KBPS = 250;
 /** Signing is detected 0.5 to 1.5 seconds after it starts. This much is read back from the buffer. */
 const DETECT_LAG_MS = 1_500;
 
@@ -52,6 +56,7 @@ export class Controller {
   state: ControllerState = {
     turn: blank(), call: 'off', position: null, reason: null, site: null, via: null, mode: 'check',
     avatar: false, avatarSigning: false, reading: false, heldSince: null, sendAt: null, voiceFailed: false,
+    weakLink: false,
   };
   /** Whether voice agents are asked to wait while the person signs, checks or reads. */
   askToWait = true;
@@ -75,6 +80,7 @@ export class Controller {
   #beginWhenReady = false;
   /** The waiting line the site is hearing right now. */
   #lineId: string | null = null;
+  #weakFor = 0;
 
   constructor(o: ControllerOptions) {
     this.#o = o;
@@ -134,9 +140,22 @@ export class Controller {
     this.#apply({ t: 'idle' });
   }
 
-  edit(text: string) {
+  /** Changes the English of one phrase. */
+  edit(at: number, text: string) {
     this.#set({ sendAt: null });
-    this.#apply({ t: 'edit', text });
+    this.#apply({ t: 'edit', at, text });
+  }
+
+  remove(at: number) {
+    this.#set({ sendAt: null });
+    this.#apply({ t: 'remove', at });
+    if (this.state.turn.phase === 'ready') this.#post({ t: 'activity', signing: false });
+  }
+
+  /** Signs one phrase again and leaves the others alone. */
+  redo(at: number) {
+    this.#apply({ t: 'redo', at });
+    if (this.state.turn.redo !== null) this.begin();
   }
 
   /** Drops the turn, whether it is still being signed or already read. */
@@ -168,7 +187,7 @@ export class Controller {
     const t = this.state.turn;
     if (t === before || t.phase !== 'saying') return;
     this.#set({ sendAt: null, voiceFailed: false });
-    if (t.edited) this.#correct(t);
+    this.#correct(t);
     const text = t.draft.trim();
     const id = `turn-${++this.#n}`;
     try {
@@ -202,9 +221,8 @@ export class Controller {
   }
 
   #correct(t: Turn) {
-    // One phrase in, one phrase out: anything else can't be pinned to what was signed.
-    if (this.shareCorrections && t.segments.length === 1 && t.segments[0]!.text !== t.draft.trim())
-      this.#o.feedback?.(t.segments[0]!.id, t.draft.trim());
+    if (!this.shareCorrections) return;
+    for (const { id, read, text } of t.phrases) if (text.trim() && text.trim() !== read) this.#o.feedback?.(id, text.trim());
   }
 
   #fromPage(m: FromPage) {
@@ -251,7 +269,8 @@ export class Controller {
         if (e.state === 'ended') {
           this.#iris = undefined;
           this.#beginWhenReady = false;
-          this.#set({ call: 'ended', reason: e.reason, reading: false, avatarSigning: false });
+          this.#weakFor = 0;
+          this.#set({ call: 'ended', reason: e.reason, reading: false, avatarSigning: false, weakLink: false });
           if (this.#resultBy || this.state.turn.phase === 'signing') this.#apply({ t: 'done', item: 'none', segments: [] });
           this.#resultBy = null;
           return;
@@ -290,6 +309,12 @@ export class Controller {
         this.#activeAt = Date.now();
         this.#apply({ t: 'reply', id: e.id, text: e.text });
         break;
+      case 'link': {
+        this.#weakFor = e.limited && e.kbps < WEAK_KBPS ? this.#weakFor + 1 : 0;
+        const weakLink = this.#weakFor >= 2;
+        if (weakLink !== this.state.weakLink) this.#set({ weakLink });
+        break;
+      }
       case 'avatar':
         this.#set({ avatarSigning: e.signing });
     }

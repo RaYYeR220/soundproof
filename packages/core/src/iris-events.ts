@@ -8,7 +8,9 @@ export type IrisEvent =
   | { type: 'delta' | 'done'; item: string; segments: Segment[] }
   | { type: 'heard'; id: string; text: string }
   | { type: 'avatar'; signing: boolean }
-  | { type: 'usage'; seconds: number };
+  | { type: 'usage'; seconds: number }
+  /** Video we sent, and whether the browser says the network is what holds it back. */
+  | { type: 'link'; kbps: number; limited: boolean };
 
 /**
  * A spoken item that never got its final event stays open, and whatever is said next, even much

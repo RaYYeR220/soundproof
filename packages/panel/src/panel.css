@@ -9,8 +9,12 @@
 .sp-live b { font-weight: 600; }
 .sp-live span { text-decoration: underline dotted; text-underline-offset: 5px; }
 .sp-live em { color: var(--mute); font-style: normal; }
-.sp-english label { display: block; font-size: 14px; color: var(--mute); margin-bottom: 4px; }
-.sp-english textarea { width: 100%; box-sizing: border-box; font: 500 22px/30px inherit; font-family: inherit; font-size: 22px; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 8px; background: #fff; color: inherit; resize: vertical; }
+.sp-phrases { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sp-phrases legend { font-size: 14px; color: var(--mute); padding: 0 0 4px; }
+.sp-phrase { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+.sp-phrase textarea { grid-column: 1 / -1; box-sizing: border-box; width: 100%; font: 500 22px/30px inherit; font-family: inherit; font-size: 22px; line-height: 30px; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 8px; background: #fff; color: inherit; resize: none; field-sizing: content; }
+.sp-phrase button { justify-self: start; }
+.sp-live s { color: var(--mute); }
 .sp-stage { position: relative; }
 .sp-stage figure { margin: 0; }
 .sp-stage video { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; background: #1f7a8c; border-radius: 8px; }

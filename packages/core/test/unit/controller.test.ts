@@ -118,7 +118,7 @@ test('Flow sends a finished turn by itself after a moment, and only once', async
 });
 
 test('Flow can be stopped by holding, editing or signing on', async () => {
-  for (const act of [(c: Controller) => c.hold(), (c: Controller) => c.edit('No.'), (c: Controller) => c.begin()]) {
+  for (const act of [(c: Controller) => c.hold(), (c: Controller) => c.edit(0, 'No.'), (c: Controller) => c.begin()]) {
     const s = setup();
     s.c.setMode('flow');
     s.signed('Yes.');
@@ -227,7 +227,7 @@ test('a reading that never arrives ends as not readable', async () => {
   const s = setup();
   s.c.begin();
   s.c.finish();
-  await vi.advanceTimersByTimeAsync(10_500);
+  await vi.advanceTimersByTimeAsync(15_500);
   expect(s.c.state.turn).toMatchObject({ phase: 'ready', missed: true });
 });
 
@@ -259,16 +259,48 @@ test('losing the call keeps the English that was already read', () => {
   expect(s.c.state).toMatchObject({ call: 'ended', reason: 'network', turn: { phase: 'checking', draft: 'Where is my order?' } });
 });
 
+test('one phrase can be signed again while the others stay', () => {
+  const s = setup();
+  s.signed('Two pizza.', 'Now.');
+  s.c.redo(0);
+  expect(s.c.state).toMatchObject({ reading: true, turn: { phase: 'signing', redo: 0 } });
+  s.c.finish();
+  s.emit({ type: 'done', item: 'again', segments: [{ id: 'n', text: 'Ten pizzas.', status: 'final' }] });
+  expect(s.c.state.turn.draft).toBe('Ten pizzas. Now.');
+});
+
+test('every corrected phrase is reported against its own reading', async () => {
+  const s = setup();
+  s.c.shareCorrections = true;
+  s.signed('Two pizza.', 'Now.', 'Tanks.');
+  s.c.edit(0, 'Two pizzas.');
+  s.c.edit(2, 'Thanks.');
+  await s.c.send();
+  expect(s.feedback.mock.calls).toEqual([['s0', 'Two pizzas.'], ['s2', 'Thanks.']]);
+});
+
+test('a thin connection is named once it lasts, and forgotten once it recovers', () => {
+  const s = setup();
+  const seen = [80, 900, 80, 90, 85, 1500].map((kbps) => (s.emit({ type: 'link', kbps, limited: true }), s.c.state.weakLink));
+  expect(seen).toEqual([false, false, false, true, true, false]);
+});
+
+test('a person at rest is not a thin connection', () => {
+  const s = setup();
+  for (let i = 0; i < 4; i++) s.emit({ type: 'link', kbps: 3, limited: false });
+  expect(s.c.state.weakLink).toBe(false);
+});
+
 test('corrections leave the machine only when the person allows it', async () => {
   const s = setup();
   s.signed('Two pizza.');
-  s.c.edit('Two pizzas.');
+  s.c.edit(0, 'Two pizzas.');
   await s.c.send();
   expect(s.feedback).not.toHaveBeenCalled();
   s.page({ t: 'said', id: 'turn-1', ok: true });
   s.c.shareCorrections = true;
   s.signed('Two pizza.');
-  s.c.edit('Two pizzas.');
+  s.c.edit(0, 'Two pizzas.');
   await s.c.send();
   expect(s.feedback).toHaveBeenCalledWith('s0', 'Two pizzas.');
 });

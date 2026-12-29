@@ -12,9 +12,9 @@ test('a strict site with speech recognition hears what was signed and approved',
   await site.getByRole('button', { name: 'Talk' }).click();
   await state.filter({ hasText: 'Sign when you like' }).waitFor();
   await rig.signed('Red running shoes.');
-  await panel.locator('#sp-draft').waitFor();
+  await panel.locator('.sp-phrase textarea').waitFor();
   expect(await site.locator('#heard').innerText()).toBe('');
-  await panel.locator('#sp-draft').fill('Red running shoes, size 9.');
+  await panel.locator('.sp-phrase textarea').fill('Red running shoes, size 9.');
   await panel.getByRole('button', { name: /^Send to/ }).click();
   await site.locator('#heard', { hasText: 'Red running shoes, size 9.' }).waitFor();
   await panel.locator('.sp-log li[data-who=site]', { hasText: 'Results for Red running shoes, size 9.' }).waitFor();

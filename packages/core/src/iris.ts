@@ -4,6 +4,7 @@ import { type EndReason, reasonFor } from './reasons.ts';
 import { ownConnections } from './reply.ts';
 
 const API = 'https://api.sign-speak.com';
+const METER_MS = 2_000;
 
 export interface Mint {
   client_secret: string;
@@ -45,6 +46,7 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
   let events: RTCDataChannel | undefined;
   let call: { url: URL; secret: string } | undefined;
   let ended = false;
+  let meter: ReturnType<typeof setInterval> | undefined;
 
   const send = (type: string, more: object = {}) => {
     if (events?.readyState === 'open') events.send(JSON.stringify({ type, event_id: crypto.randomUUID(), ...more }));
@@ -54,6 +56,7 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
     if (ended) return;
     ended = true;
     window.removeEventListener('pagehide', leave);
+    clearInterval(meter);
     if (call)
       void fetch(call.url, { method: 'DELETE', headers: { authorization: `Bearer ${call.secret}` }, keepalive: true }).catch(() => {});
     pc?.close();
@@ -88,6 +91,12 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
     const camera = pc.addTransceiver(o.camera.getVideoTracks()[0]!, { streams: [o.camera] });
     preferH264(camera);
     void keepResolution(camera.sender);
+    let before = 0;
+    meter = setInterval(async () => {
+      const now = await sent(camera.sender);
+      if (before && !ended) emit({ type: 'link', kbps: Math.round(((now.bytes - before) * 8) / METER_MS), limited: now.limited });
+      before = now.bytes;
+    }, METER_MS);
 
     const pending: (RTCIceCandidate | null)[] = [];
     const trickle = () => {
@@ -142,6 +151,13 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
     avatarStream,
     close: (reason = 'hung-up') => end(reason),
   };
+}
+
+/** A person at rest takes almost no bandwidth, so a low number alone says nothing. */
+async function sent(sender: RTCRtpSender) {
+  for (const s of (await sender.getStats()).values())
+    if (s.type === 'outbound-rtp') return { bytes: s.bytesSent as number, limited: s.qualityLimitationReason === 'bandwidth' };
+  return { bytes: 0, limited: false };
 }
 
 /** With VP8 and a canvas source we saw whole sessions return nothing at all. H.264 never did that. */
