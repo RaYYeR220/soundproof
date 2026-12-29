@@ -13,6 +13,7 @@
     "test:e2e": "wxt build --mode test && vitest run --project e2e"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
     "@soundproof/panel": "workspace:*",
     "soundproof": "workspace:*"
   },

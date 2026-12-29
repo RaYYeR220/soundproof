@@ -32,6 +32,8 @@ export interface ControllerState {
   avatarSigning: boolean;
   /** Frames are being read right now. */
   reading: boolean;
+  /** The person started this turn with the button, so resting hands don't end it. */
+  manual: boolean;
   /** Since when the site has been kept waiting, for the on-screen note. */
   heldSince: number | null;
   /** Flow mode: when the finished turn goes out unless it is stopped. */
@@ -55,7 +57,7 @@ const DETECT_LAG_MS = 1_500;
 export class Controller {
   state: ControllerState = {
     turn: blank(), call: 'off', position: null, reason: null, site: null, via: null, mode: 'check',
-    avatar: false, avatarSigning: false, reading: false, heldSince: null, sendAt: null, voiceFailed: false,
+    avatar: false, avatarSigning: false, reading: false, manual: false, heldSince: null, sendAt: null, voiceFailed: false,
     weakLink: false,
   };
   /** Whether voice agents are asked to wait while the person signs, checks or reads. */
@@ -74,7 +76,6 @@ export class Controller {
   #n = 0;
   #startedAt = 0;
   #activeAt = 0;
-  #manual = false;
   #stoppedAt = 0;
   #resultBy: number | null = null;
   #beginWhenReady = false;
@@ -120,11 +121,10 @@ export class Controller {
       return this.start();
     }
     if (this.state.reading || this.state.turn.phase === 'saying') return;
-    this.#manual = manual;
     this.#resultBy = null;
     if (this.state.avatarSigning) this.#iris!.hushAvatar();
     this.#iris!.start(preroll);
-    this.#set({ reading: true, sendAt: null });
+    this.#set({ reading: true, manual, sendAt: null });
     this.#apply({ t: 'signing' });
     this.#post({ t: 'activity', signing: true });
   }
@@ -287,7 +287,7 @@ export class Controller {
         this.#activeAt = Date.now();
         // Reading back further than the last stop would repeat the end of the previous phrase.
         if (e.signing) this.#begin(Math.round((Math.min(DETECT_LAG_MS, Date.now() - this.#stoppedAt) / 1000) * (this.#o.fps ?? 30)), false);
-        else if (!this.#manual) this.finish();
+        else if (!this.state.manual) this.finish();
         break;
       case 'delta': {
         this.#activeAt = Date.now();

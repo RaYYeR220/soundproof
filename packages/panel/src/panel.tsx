@@ -1,6 +1,7 @@
 import type { Controller, ControllerState, Entry } from 'soundproof';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { canResume, headline } from './words';
+import { useTooDark } from './use-light';
+import { canResume, guide, headline, label } from './words';
 
 export function useController(c: Controller): ControllerState {
   return useSyncExternalStore((cb) => c.subscribe(cb), () => c.state, () => c.state);
@@ -11,126 +12,139 @@ export interface PanelProps {
   camera: MediaStream;
   /** What to call the site on screen. */
   site: string;
-  /** Under the self-view: the web demo puts its sample phrases here. */
+  /** Under the buttons: the web demo puts its sample phrases here, the extension its site switch. */
   children?: React.ReactNode;
 }
 
+/**
+ * Teal is where signing is, light is where English is. The signer stands on the edge between them:
+ * you while you sign, the avatar while the site's answer is signed.
+ */
 export function SigningPanel({ controller, camera, site, children }: PanelProps) {
   const s = useController(controller);
   const { turn } = s;
   const [mirror, setMirror] = useState(true);
-  const [share, setShare] = useState(controller.shareCorrections);
-  const [ask, setAsk] = useState(controller.askToWait);
-  const words = headline(s, site);
-  const kind = s.call === 'ended' ? 'ended' : s.call !== 'ready' ? 'connecting' : turn.phase;
+  const tooDark = useTooDark(camera);
   const review = turn.phase === 'checking' || turn.phase === 'saying';
-  // The reply takes the big picture while it is being signed, the person's own camera the rest of the time.
-  const showAvatar = s.avatar && turn.phase !== 'signing';
+  const last = turn.log.at(-1);
+  const answered = last?.who === 'site' && (turn.phase === 'ready' || turn.phase === 'reading');
+  const onStage = s.avatar && s.call === 'ready' && answered ? 'site' : 'you';
+  const mine = turn.log.findLast((e) => e.who === 'you');
 
   return (
-    <section className="sp" data-state={kind} aria-label="Soundproof">
-      <header className="sp-state">
-        <i aria-hidden="true" />
-        <strong role="status">{words}</strong>
-        <Held since={s.heldSince} />
+    <section className="sp" data-state={s.call === 'ready' || review ? turn.phase : s.call} data-stage={onStage} aria-label="Soundproof">
+      <header className="sp-top">
+        <p className="sp-state">
+          <i aria-hidden="true" />
+          <strong role="status">{headline(s, site)}</strong>
+          <Held since={s.heldSince} />
+        </p>
+        {answered ? (
+          <>
+            <p className="sp-answer">{byTurn(turn.log).at(-1)!.text}</p>
+            {s.avatar && <p className="sp-note">{s.avatarSigning ? 'Computer-made signing' : 'Computer-made signing, a few seconds behind the text'}</p>}
+          </>
+        ) : (
+          <p className="sp-guide">{guide(s, site, tooDark)}</p>
+        )}
       </header>
 
-      <div className="sp-english">
-        {review ? (
-          <fieldset className="sp-phrases" disabled={turn.phase === 'saying'}>
-            <legend>{site} will hear</legend>
-            {turn.phrases.map((p, at) => (
-              <div key={p.id} className="sp-phrase">
-                <textarea aria-label={`Phrase ${at + 1} of ${turn.phrases.length}`} value={p.text} onChange={(e) => controller.edit(at, e.target.value)} rows={1} maxLength={400} />
-                {turn.phrases.length > 1 && (
-                  <>
-                    <button type="button" aria-label={`Sign phrase ${at + 1} again`} onClick={() => controller.redo(at)}>Sign again</button>
-                    <button type="button" aria-label={`Remove phrase ${at + 1}`} onClick={() => controller.remove(at)}>Remove</button>
-                  </>
-                )}
-              </div>
-            ))}
-          </fieldset>
-        ) : (
-          <p className="sp-live">
-            {turn.phrases.map((p, at) => (at === turn.redo ? <s key={p.id}>{p.text} </s> : <b key={p.id}>{p.text} </b>))}
-            {turn.settled && <b>{turn.settled} </b>}
-            {turn.live && <span>{turn.live}</span>}
-            {!turn.settled && !turn.live && !turn.phrases.length && <em>{turn.phase === 'signing' ? 'Your English appears here' : ' '}</em>}
-          </p>
-        )}
-      </div>
-
-      <div className="sp-stage" data-avatar={showAvatar || undefined}>
-        <figure className="sp-self">
-          <Video stream={camera} label="Your camera" mirror={mirror} />
+      <figure className="sp-you">
+        <Video stream={camera} label="Your camera" mirror={mirror} />
+      </figure>
+      {s.avatar && (
+        <figure className="sp-them">
+          <Video stream={controller.avatarStream} label="Computer-made signing of the answer above" />
         </figure>
-        {s.avatar && (
-          <figure className="sp-avatar" hidden={!showAvatar}>
-            <Video stream={controller.avatarStream} label="Computer-made signing of the reply" />
-            <figcaption>Computer-made signing</figcaption>
-          </figure>
-        )}
+      )}
+
+      <div className="sp-strip">
+        <div className="sp-english">
+          <p className="sp-label" id="sp-label">{label(s)}</p>
+          {review ? (
+            <fieldset className="sp-phrases" disabled={turn.phase === 'saying'} aria-labelledby="sp-label">
+              {turn.phrases.map((p, at) => (
+                <div key={p.id} className="sp-phrase">
+                  <textarea aria-label={`Phrase ${at + 1} of ${turn.phrases.length}`} value={p.text} onChange={(e) => controller.edit(at, e.target.value)} rows={1} maxLength={400} />
+                  {turn.phrases.length > 1 && (
+                    <>
+                      <button type="button" aria-label={`Sign phrase ${at + 1} again`} onClick={() => controller.redo(at)}>Sign again</button>
+                      <button type="button" aria-label={`Remove phrase ${at + 1}`} onClick={() => controller.remove(at)}>Remove</button>
+                    </>
+                  )}
+                </div>
+              ))}
+            </fieldset>
+          ) : (
+            <p className="sp-live">
+              {turn.phrases.map((p, at) => (at === turn.redo ? <s key={p.id}>{p.text} </s> : <b key={p.id}>{p.text} </b>))}
+              {turn.settled && <b>{turn.settled} </b>}
+              {turn.live && <span>{turn.live}</span>}
+              {turn.phase !== 'signing' && mine && <b>{mine.text}</b>}
+              {!turn.settled && !turn.live && !turn.phrases.length && !(turn.phase !== 'signing' && mine) && <em>It appears here when your hands rest.</em>}
+            </p>
+          )}
+        </div>
+        <Actions controller={controller} s={s} site={site} review={review} />
+        {children}
+        <Settings controller={controller} s={s} mirror={mirror} setMirror={setMirror} />
+        <Conversation log={turn.log} site={site} />
       </div>
-      {children}
-
-      <div className="sp-actions">
-        {(s.call === 'off' || s.call === 'ended') && canResume(s.reason) && !review && (
-          <button type="button" className="sp-main" onClick={() => controller.start()}>
-            {s.call === 'off' ? 'Connect' : 'Continue'}
-          </button>
-        )}
-        {s.call === 'ready' && !review && !s.reading && (
-          <button type="button" className="sp-main" disabled={turn.phase === 'signing'} onClick={() => controller.begin()}>
-            Start signing
-          </button>
-        )}
-        {s.reading && (
-          <>
-            <button type="button" className="sp-main" onClick={() => controller.finish()}>I'm done</button>
-            <button type="button" onClick={() => controller.again()}>Start over</button>
-          </>
-        )}
-        {review && (
-          <>
-            <button type="button" className="sp-main" disabled={!turn.siteListening || !turn.draft.trim() || turn.phase === 'saying'} onClick={() => void controller.send()}>
-              Send to {site}
-            </button>
-            {s.sendAt !== null && <button type="button" onClick={() => controller.hold()}>Wait, don't send</button>}
-            <button type="button" disabled={turn.phase === 'saying'} onClick={() => controller.again()}>Start over</button>
-          </>
-        )}
-      </div>
-      <p className="sp-hint">
-        {s.voiceFailed
-          ? "The voice for this site couldn't be made. Your text is still here, try sending again."
-          : s.weakLink
-            ? 'Your connection is thin right now, so signing may be misread. Move closer to the router or close other calls.'
-          : s.sendAt !== null
-            ? 'Sending in a moment.'
-            : review
-              ? turn.missed
-                ? "I couldn't read the last part. Sign it again, or send what is here."
-                : 'You can change the text, or keep signing to add to it.'
-              : s.call === 'ready' && !s.reading
-                ? 'Or just start. It notices when your hands move, and when they rest.'
-                : ' '}
-      </p>
-
-      <Conversation log={turn.log} site={site} />
-
-      <details className="sp-settings">
-        <summary>Settings</summary>
-        <label><input type="checkbox" checked={s.avatar} onChange={(e) => controller.setAvatar(e.target.checked)} /> Sign the replies with an avatar</label>
-        <label><input type="checkbox" checked={s.mode === 'flow'} onChange={(e) => controller.setMode(e.target.checked ? 'flow' : 'check')} /> Send by itself when I stop signing</label>
-        <label><input type="checkbox" checked={ask} onChange={(e) => { controller.askToWait = e.target.checked; setAsk(e.target.checked); }} /> Ask voice agents to wait while I sign</label>
-        <label><input type="checkbox" checked={mirror} onChange={(e) => setMirror(e.target.checked)} /> Mirror my camera</label>
-        <label>
-          <input type="checkbox" checked={share} onChange={(e) => { controller.shareCorrections = e.target.checked; setShare(e.target.checked); }} />
-          Send my corrections to Sign-Speak to improve IRIS
-        </label>
-      </details>
     </section>
+  );
+}
+
+function Actions({ controller, s, site, review }: { controller: Controller; s: ControllerState; site: string; review: boolean }) {
+  const { turn } = s;
+  const saying = turn.phase === 'saying';
+  return (
+    <div className="sp-actions">
+      {(s.call === 'off' || s.call === 'ended') && canResume(s.reason) && !review && (
+        <button type="button" className="sp-main" onClick={() => controller.start()}>{s.call === 'off' ? 'Connect' : 'Continue'}</button>
+      )}
+      {s.call === 'ready' && !review && !s.reading && (
+        <button type="button" className="sp-main" disabled={turn.phase === 'signing'} onClick={() => controller.begin()}>Start signing</button>
+      )}
+      {s.reading && (
+        <>
+          <button type="button" className="sp-main" onClick={() => controller.finish()}>I'm done</button>
+          <button type="button" onClick={() => controller.again()}>Start over</button>
+        </>
+      )}
+      {review && (
+        <>
+          <button type="button" className="sp-main" disabled={!turn.siteListening || !turn.draft.trim() || saying} onClick={() => void controller.send()}>Send to {site}</button>
+          {s.sendAt !== null && <button type="button" onClick={() => controller.hold()}>Wait, don't send</button>}
+          <button type="button" disabled={saying} onClick={() => controller.again()}>Start over</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Settings({ controller, s, mirror, setMirror }: { controller: Controller; s: ControllerState; mirror: boolean; setMirror(on: boolean): void }) {
+  const [share, setShare] = useState(controller.shareCorrections);
+  const [ask, setAsk] = useState(controller.askToWait);
+  return (
+    <div className="sp-settings">
+      <Switch on={s.avatar} set={(on) => controller.setAvatar(on)}>Answers in ASL</Switch>
+      <details>
+        <summary>Settings</summary>
+        <Switch on={s.mode === 'flow'} set={(on) => controller.setMode(on ? 'flow' : 'check')}>Send by itself when I stop signing</Switch>
+        <Switch on={ask} set={(on) => { controller.askToWait = on; setAsk(on); }}>Ask voice agents to wait while I sign</Switch>
+        <Switch on={mirror} set={setMirror}>Mirror my camera</Switch>
+        <Switch on={share} set={(on) => { controller.shareCorrections = on; setShare(on); }}>Send my corrections to Sign-Speak to improve IRIS</Switch>
+      </details>
+    </div>
+  );
+}
+
+function Switch({ on, set, children }: { on: boolean; set(on: boolean): void; children: React.ReactNode }) {
+  return (
+    <label className="sp-switch">
+      <input type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} />
+      {children}
+    </label>
   );
 }
 
@@ -142,6 +156,7 @@ function Video({ stream, label, mirror }: { stream: MediaStream | null; label: s
   return <video ref={ref} autoPlay playsInline muted aria-label={label} data-mirror={mirror || undefined} />;
 }
 
+/** How long the site has been kept waiting. It informs, it doesn't hurry. */
 function Held({ since }: { since: number | null }) {
   const [now, setNow] = useState(0);
   useEffect(() => {
@@ -169,14 +184,14 @@ export function byTurn(log: Entry[]): Pick<Entry, 'who' | 'text'>[] {
 }
 
 function Conversation({ log, site }: { log: Entry[]; site: string }) {
-  const end = useRef<HTMLLIElement>(null);
+  const end = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'nearest' });
+    end.current?.scrollTo({ top: end.current.scrollHeight });
   }, [log]);
   return (
-    <ol className="sp-log" role="log" aria-label="Conversation" tabIndex={0}>
-      {byTurn(log).map((e, i, all) => (
-        <li key={i} data-who={e.who} ref={i === all.length - 1 ? end : undefined}>
+    <ol ref={end} className="sp-log" role="log" aria-label="Conversation" tabIndex={0} hidden={!log.length}>
+      {byTurn(log).map((e, i) => (
+        <li key={i} data-who={e.who}>
           <span>{WHO[e.who](site)}</span> {e.text}
         </li>
       ))}

@@ -5,12 +5,14 @@ import '@soundproof/panel/panel.css';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, framePort, openIris } from 'soundproof';
 import { feedback, mint, say } from '../../lib/client';
+import { Nav } from '../../components/chrome';
 import { SAMPLES, type SampleCamera, sampleCamera } from './sample-camera';
+import css from './try.module.css';
 
 /** Two voice pages that know nothing about signing: one listens through the browser, one through the raw microphone. */
 const SITES = [
-  { id: 'helpline', name: 'Support line', how: 'Browser speech recognition' },
-  { id: 'agent', name: 'Voice agent', how: 'Plain microphone' },
+  { id: 'helpline', name: 'Support line', how: 'A page that uses the browser\'s speech recognition' },
+  { id: 'agent', name: 'Voice agent', how: 'A page that takes your microphone, and gets impatient' },
 ] as const;
 
 export default function Try() {
@@ -39,6 +41,7 @@ export default function Try() {
       c.dispose();
       for (const t of stream.getTracks()) t.stop();
     };
+    c.setAvatar(true);
     setController(c);
     c.start();
   }
@@ -62,39 +65,45 @@ export default function Try() {
   }
 
   return (
-    <main className="try">
-      <div className="try-panel">
-        {controller ? (
-          <SigningPanel controller={controller} camera={camera.current!} site="Northwind">
-            {sample && (
-              <div className="try-samples" role="group" aria-label="Sample phrases">
-                {SAMPLES.map((p) => (
-                  <button key={p.file} type="button" disabled={playing} onClick={() => play(p.file)}>
-                    {p.text}
-                  </button>
-                ))}
-              </div>
-            )}
-          </SigningPanel>
-        ) : (
-          <Consent onAgree={useCamera}>
-            {problem && <p role="alert">{problem}</p>}
-            <button type="button" onClick={useSample}>No camera handy? Use the sample signer</button>
-          </Consent>
-        )}
-      </div>
-      <div className="try-site">
-        <fieldset className="try-sites">
-          <legend>Voice site to sign to</legend>
-          {SITES.map((s) => (
-            <label key={s.id}>
-              <input type="radio" name="site" checked={site === s.id} onChange={() => setSite(s.id)} />
-              {s.name} <span>{s.how}</span>
-            </label>
-          ))}
-        </fieldset>
-        <iframe ref={frame} src={`/sites/${site}.html`} title="Northwind Internet, a voice-only support page" allow="microphone" />
-      </div>
-    </main>
+    <div className={css.page}>
+      <header className={css.bar}><Nav /></header>
+      <main id="main" className={css.split}>
+        <div className={css.panel} data-sample={sample ? '' : undefined}>
+          {controller ? (
+            <SigningPanel controller={controller} camera={camera.current!} site="Northwind">
+              {sample && (
+                <div className={css.samples} role="group" aria-label="Sample phrases">
+                  <span>Sign this:</span>
+                  {SAMPLES.map((p) => (
+                    <button key={p.file} type="button" disabled={playing} onClick={() => play(p.file)} title={p.text}>{p.short}</button>
+                  ))}
+                  <small>The sample signer is Sign-Speak's avatar, sent the way your camera would be.</small>
+                </div>
+              )}
+            </SigningPanel>
+          ) : (
+            <div className={css.consent}>
+              <Consent onAgree={useCamera}>
+                <button type="button" onClick={useSample}>Agree and use the sample signer</button>
+                {problem && <p role="alert">{problem}</p>}
+              </Consent>
+            </div>
+          )}
+        </div>
+        <div className={css.site}>
+          <fieldset className={css.sites}>
+            <legend>Sign to</legend>
+            {SITES.map((s) => (
+              <label key={s.id}>
+                <input type="radio" name="site" checked={site === s.id} onChange={() => setSite(s.id)} />
+                {s.name}
+              </label>
+            ))}
+            <p>{SITES.find((s) => s.id === site)!.how}</p>
+          </fieldset>
+          <iframe ref={frame} src={`/sites/${site}.html`} title="Northwind Internet, a voice-only support page" allow="microphone" />
+        </div>
+      </main>
+    </div>
   );
 }

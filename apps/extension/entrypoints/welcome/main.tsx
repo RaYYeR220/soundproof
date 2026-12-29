@@ -23,21 +23,25 @@ function Welcome() {
 
   return (
     <main className="wide">
-      {done ? (
-        <>
-          <h1>You're ready to sign</h1>
-          <ol>
-            <li>Pin Soundproof: click the puzzle icon in the toolbar, then the pin.</li>
-            <li>Open a site that wants your voice.</li>
-            <li>Click the Soundproof icon there, before you start the site's call.</li>
+      <header>
+        <h1>{done ? "You're ready to sign" : 'Sign to websites that only listen'}</h1>
+        <p>
+          {done
+            ? 'You can close this page.'
+            : 'Soundproof reads your ASL, shows you the English, and gives it to the site through its own microphone. It runs only on tabs where you click its icon.'}
+        </p>
+      </header>
+      <div className="on-teal">
+        {done ? null : <Consent onAgree={agree}>{problem && <p role="alert">{problem}</p>}</Consent>}
+      </div>
+      {done && (
+        <div>
+          <ol className="steps">
+            <li>Pin Soundproof: press the puzzle icon in the toolbar, then the pin.</li>
+            <li>Open a site that wants your voice. <a href="https://www.google.com/?hl=en">Google Search</a> is a good first one.</li>
+            <li>Click the Soundproof icon there, then the site's microphone. Then sign.</li>
           </ol>
-        </>
-      ) : (
-        <>
-          <h1>Sign to websites that only listen</h1>
-          <p>Soundproof reads your ASL, shows you the English, and gives it to the site through its own microphone. It runs only on tabs where you click its icon.</p>
-          <Consent onAgree={agree}>{problem && <p role="alert">{problem}</p>}</Consent>
-        </>
+        </div>
       )}
     </main>
   );

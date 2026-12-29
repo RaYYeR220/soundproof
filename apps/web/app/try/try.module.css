@@ -1,0 +1,28 @@
+.page { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; }
+.bar { background: var(--teal); color: #fff; }
+.bar :global(.wrap), .page > header > * { width: auto; margin: 0 28px; }
+.split { display: grid; grid-template-columns: minmax(480px, 41%) minmax(0, 1fr); }
+.panel { background: linear-gradient(var(--teal), var(--teal)) no-repeat; background-size: 100% 60%; }
+.panel :global(.sp) { --stage: max(260px, 100svh - var(--nav) - 148px - 268px); --pad: 28px; min-height: 100%; }
+.consent { background: var(--teal); min-height: 100%; padding: max(28px, 12svh) 28px 48px; }
+.site { position: sticky; top: 0; align-self: start; height: 100svh; padding: 16px 28px 24px; display: grid; grid-template-rows: auto 1fr; gap: 12px; }
+.sites { border: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sites legend { float: left; margin-right: 12px; padding: 0; font-size: 15px; color: var(--soft); }
+.sites label { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 22px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sites label:has(:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sites label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sites input { position: absolute; opacity: 0; }
+.sites p { font-size: 14px; color: var(--soft); }
+.site iframe { width: 100%; height: 100%; border: 1px solid var(--line); background: #fff; }
+.samples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.samples > span { font-size: 15px; color: var(--soft); margin-right: 4px; }
+.samples > small { width: 100%; font-size: 14px; color: var(--soft); }
+.panel[data-sample] :global(.sp) { --stage: max(240px, 100svh - var(--nav) - 148px - 372px); }
+.samples > button { min-height: 44px !important; padding: 0 16px !important; font-size: 15px !important; }
+@media (max-width: 1080px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .site { position: static; height: 520px; order: -1; padding: 12px 20px 20px; }
+  .bar :global(.wrap) { margin: 0 20px; }
+  .panel :global(.sp) { --pad: 20px; --stage: none; }
+  .consent { padding: 32px 20px 48px; }
+}

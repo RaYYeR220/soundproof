@@ -85,38 +85,39 @@ function Panel() {
 
   switch (view.is) {
     case 'loading':
-      return <main aria-busy="true" />;
+      return <main className="say" aria-busy="true" />;
     case 'setup':
       return (
-        <main>
+        <main className="say">
           <h1>One step first</h1>
           <p>Read where your video goes and allow the camera. It takes a minute and is asked once.</p>
-          <button type="button" className="sp-main" onClick={() => chrome.tabs.create({ url: chrome.runtime.getURL('/welcome.html') })}>Set up Soundproof</button>
+          <button type="button" className="yellow" onClick={() => chrome.tabs.create({ url: chrome.runtime.getURL('/welcome.html') })}>Set up Soundproof</button>
         </main>
       );
     case 'declined':
       return (
-        <main>
+        <main className="say">
           <h1>Soundproof stays off here</h1>
           <p>It isn't made for {view.why}. A wrong word could cost too much.</p>
         </main>
       );
     case 'problem':
       return (
-        <main>
+        <main className="say">
           <h1>Soundproof can't start</h1>
           <p role="alert">{view.words}</p>
-          <button type="button" className="sp-main" onClick={open}>Try again</button>
+          <button type="button" className="yellow" onClick={open}>Try again</button>
         </main>
       );
     case 'on':
       return (
         <main>
           {frames.map((origin) => (
-            <div key={origin} className="note">
+            <div key={origin} className="ask">
               <p>The voice part of this page belongs to {new URL(origin).hostname}. Soundproof needs your permission to work inside it.</p>
               <button
                 type="button"
+                className="yellow"
                 onClick={async () => {
                   if (!(await setAlways(`${origin}/*`, true))) return;
                   setFrames((f) => f.filter((o) => o !== origin));
@@ -128,7 +129,7 @@ function Panel() {
             </div>
           ))}
           <SigningPanel controller={view.controller} camera={view.camera} site={view.site}>
-            <label className="row">
+            <label className="always">
               <input type="checkbox" checked={always} onChange={async (e) => setAlwaysState(await setAlways(view.pattern, e.target.checked))} />
               Always be ready on {view.site}
             </label>

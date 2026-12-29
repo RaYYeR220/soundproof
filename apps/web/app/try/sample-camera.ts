@@ -1,10 +1,10 @@
 /** Phrases for people without a camera: Sign-Speak's own avatar, sent through the same live pipeline. */
 export const SAMPLES = [
-  { file: 'stopped', text: 'My internet stopped working this morning.' },
-  { file: 'tech', text: 'Can you send a technician tomorrow morning?' },
-  { file: 'home', text: 'Yes, I will be home tomorrow.' },
-  { file: 'close', text: 'What time do you close today?' },
-  { file: 'thanks', text: 'Thank you for your help.' },
+  { file: 'stopped', short: 'Internet stopped', text: 'My internet stopped working this morning.' },
+  { file: 'tech', short: 'Send a technician', text: 'Can you send a technician tomorrow morning?' },
+  { file: 'home', short: 'I will be home', text: 'Yes, I will be home tomorrow.' },
+  { file: 'close', short: 'Closing time', text: 'What time do you close today?' },
+  { file: 'thanks', short: 'Thank you', text: 'Thank you for your help.' },
 ] as const;
 
 export interface SampleCamera {

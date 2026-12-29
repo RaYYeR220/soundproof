@@ -1,0 +1,110 @@
+/* The page colour is the clips' own backdrop as Chrome draws it, so the signer stands on the page with no frame. */
+.hero {
+  --row: 122px;
+  --pick: 68px;
+  --sh: min(100svh - var(--nav) - var(--row) - var(--pick) - 18px, 640px); /* signer height */
+  --sw: calc(var(--sh) * 628 / 512);
+  --says: 240px; /* column for the answer's English, beside the face */
+  display: grid;
+  grid-template-rows: var(--nav) max(100svh - var(--nav) - var(--row) - var(--pick), 460px) var(--row) var(--pick);
+  background: var(--teal);
+  color: #fff;
+}
+.copy, .answer { grid-area: 2 / 1; }
+.copy { position: relative; z-index: 1; padding-top: max(96px, 42svh - 272px); pointer-events: none; }
+.copy > * { pointer-events: auto; }
+.copy h1 { font-weight: 500; font-size: 80px; line-height: 1; letter-spacing: -.055em; margin-left: -4px; white-space: nowrap; }
+.sub { margin-top: 26px; max-width: 25em; font-size: 19px; line-height: 1.5; }
+.cta { display: flex; align-items: center; gap: 28px; margin-top: 30px; }
+.proof { margin-top: 22px; font-size: 15px; line-height: 22px; max-width: 26em; }
+
+/* The site, answering. The clip is never cropped or covered: the text starts at 70% of its width and
+   ends above 44% of its height, where no frame of any answer has a hand, an elbow or a head. */
+.answer { position: relative; }
+.signer { position: absolute; bottom: 0; right: calc(var(--says) - var(--sw) * .3); width: var(--sw); height: var(--sh); }
+.signer video, .you video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.signer video { transition: opacity .35s; mask: linear-gradient(90deg, transparent, #000 1.1%, #000 98%, transparent); }
+.signer video[data-on], .you video[data-on] { opacity: 1; }
+/* The resting shot has a slightly different backdrop: its empty sides and top fade into the page. */
+.signer .rest { mask: linear-gradient(90deg, transparent 1%, #000 15%, #000 84%, transparent 99%), linear-gradient(transparent, #000 4%); mask-composite: intersect; }
+.says { position: absolute; z-index: 1; right: 0; width: var(--says); bottom: calc(var(--sh) * .58); height: calc(var(--sh) * .42 + 4px); }
+.says b { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
+.says small { display: block; font-size: 14px; line-height: 20px; }
+.says p { margin-top: 10px; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.025em; color: var(--yellow); text-wrap: pretty; }
+
+/* You, signing to it. The signer above stands on this edge. */
+.line { grid-row: 3; background: var(--light); color: var(--ink); }
+.line > div { position: relative; display: grid; grid-template-columns: 150px 1fr 250px; gap: 28px; height: var(--row); align-items: end; }
+.you { position: relative; width: 150px; height: var(--row); background: var(--teal); }
+.sent, .heard { padding-bottom: 18px; }
+.label { font-size: 15px; line-height: 22px; color: var(--soft); }
+.label b { font-weight: 700; color: var(--ink); margin-right: 6px; }
+.said { margin-top: 4px; font-size: 28px; line-height: 38px; font-weight: 600; letter-spacing: -.035em; min-height: 38px; }
+.said[data-guess] span { font-weight: 400; text-decoration: underline dotted 2px; text-underline-offset: 7px; text-decoration-color: var(--edge); }
+.track { position: absolute; left: 178px; right: 0; bottom: 0; height: 3px; background: var(--line); }
+.track i { position: absolute; inset: 0; background: var(--ink); transform-origin: left; }
+.heard b { display: block; font-size: 17px; line-height: 24px; font-weight: 700; }
+.heard small { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--soft); }
+
+.pick { grid-row: 4; background: var(--light); color: var(--ink); font-size: 15px; }
+.pick > div { display: flex; align-items: center; gap: 10px; height: var(--pick); }
+.pick span { margin-right: 8px; color: var(--soft); }
+.pick button { height: 44px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 22px; background: none; font-weight: 600; }
+.pick button:hover { border-color: var(--ink); background: #e4ecea; }
+.pick button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pick button[aria-pressed='true']:hover { background: #17414b; }
+.pick .note { margin: 0 14px 0 auto; font-size: 14px; }
+.pick .pause { display: inline-flex; align-items: center; gap: 10px; }
+.pause i { width: 0; height: 0; border: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent currentColor; }
+.pause i[data-on] { width: 10px; height: 12px; border-width: 0 3px; border-color: currentColor; }
+
+@media (max-height: 800px) and (min-width: 1000px) {
+  .hero { --row: 104px; --pick: 60px; --says: 226px; }
+  .copy h1 { font-size: 66px; }
+  .sub { margin-top: 18px; font-size: 17px; }
+  .cta { margin-top: 22px; }
+  .proof { margin-top: 14px; font-size: 14px; line-height: 20px; }
+  .says p { font-size: 21px; line-height: 26px; font-weight: 700; margin-top: 6px; }
+  .line > div { grid-template-columns: 128px 1fr 250px; }
+  .you { width: 128px; }
+  .track { left: 156px; }
+  .said { font-size: 25px; line-height: 32px; min-height: 32px; }
+  .sent, .heard { padding-bottom: 12px; }
+}
+@media (max-width: 1240px) {
+  .hero { --says: 220px; --sh: min(100svh - var(--nav) - var(--row) - var(--pick) - 18px, 520px); }
+  .copy h1 { font-size: 60px; }
+  .sub, .proof { max-width: 21em; }
+  .says p { font-size: 21px; line-height: 26px; font-weight: 700; }
+  .pick .note { display: none; }
+  .pick .pause { margin-left: auto; }
+}
+@media (max-width: 1080px) {
+  .hero { display: block; --sw: min(100vw, 640px); --sh: calc(var(--sw) * 512 / 628); }
+  .copy { padding-top: 98px; }
+  .copy h1 { font-size: min(80px, 13.2vw); margin-left: -2px; }
+  .sub { font-size: 17px; margin-top: 18px; line-height: 1.47; max-width: 27em; }
+  .cta { margin-top: 24px; }
+  .proof { margin-top: 16px; font-size: 14px; line-height: 20px; max-width: 27em; }
+  .line { margin-top: 28px; }
+  .line > div { grid-template-columns: 116px 1fr; gap: 0 14px; height: auto; align-items: start; }
+  .you { width: 116px; height: 95px; }
+  .sent { padding: 8px 0 0; min-height: 122px; }
+  .label { font-size: 14px; line-height: 19px; }
+  .label b { display: block; }
+  .said { font-size: 18px; line-height: 24px; margin-top: 2px; }
+  .track { position: relative; grid-area: 2 / 1 / auto / -1; left: 0; }
+  .heard { grid-column: 1 / -1; padding: 10px 0 12px; }
+  .heard b, .heard small { display: inline; font-size: 14px; line-height: 20px; }
+  .heard small { margin-left: 8px; }
+  .answer { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
+  .says { display: contents; }
+  .says b, .says small { padding-top: 14px; font-size: 14px; line-height: 20px; }
+  .says p { grid-area: 3 / 1 / auto / -1; margin: 14px 0 24px; min-height: 108px; font-size: 21px; line-height: 27px; font-weight: 700; }
+  .signer { grid-area: 2 / 1 / auto / -1; position: relative; right: auto; left: 50%; margin-left: calc(var(--sw) / -2); }
+  .pick > div { height: auto; padding: 18px 0 20px; flex-wrap: wrap; }
+  .pick span { width: 100%; }
+  .pick button { padding: 0 15px; }
+  .pick .note { display: block; order: 9; margin: 2px 0 0; }
+  .pick .pause { margin-left: 0; }
+}

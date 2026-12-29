@@ -1,10 +1,27 @@
-:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #1c1b19; background: #f4f2ec; }
-body { margin: 0; }
-.try { display: grid; grid-template-columns: minmax(340px, 460px) 1fr; gap: 24px; padding: 24px; min-height: 100vh; box-sizing: border-box; }
-.try-sites { display: flex; flex-wrap: wrap; gap: 4px 20px; border: 0; margin: 0 0 12px; padding: 0; }
-.try-sites label { min-height: 44px; display: flex; align-items: center; gap: 8px; }
-.try-sites span { color: #5d5a54; font-size: 14px; }
-.try iframe { width: 100%; height: calc(100vh - 130px); border: 1px solid #1c1b1924; border-radius: 10px; background: #fff; }
-.try-samples { display: grid; gap: 6px; }
-.sp .try-samples button { min-height: 44px; font-weight: 500; text-align: left; }
-@media (max-width: 900px) { .try { grid-template-columns: 1fr; } .try-site { order: -1; } .try iframe { height: 480px; } }
+/* Teal is where signing is, light is where English is. */
+:root {
+  --teal: #1e7a8b;
+  --ink: #0c2930;
+  --light: #f2f6f3;
+  --soft: #48606a;
+  --edge: #6d848b;
+  --line: #c3d0cf;
+  --yellow: #ffe08a; /* on teal only at 21px bold and up */
+  --nav: 72px;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--light); color: var(--ink); font: 400 17px/1.5 'Manrope Variable', Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(1240px, 100% - 80px); margin-inline: auto; }
+.go { display: inline-flex; align-items: center; height: 54px; padding: 0 28px; border-radius: 27px; background: var(--yellow); color: var(--ink); font-weight: 700; text-decoration: none; }
+.go:hover { background: #fff; }
+.quiet { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.quiet:hover { text-decoration-thickness: 2px; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 9; background: #fff; color: var(--ink); padding: 10px 16px; border-radius: 22px; }
+.skip:focus { left: 8px; }
+@media (max-height: 800px) and (min-width: 1000px) { :root { --nav: 60px; } .go { height: 48px; } }
+@media (max-width: 1080px) { :root { --nav: 60px; } .wrap { width: min(640px, 100% - 40px); } .go { height: 52px; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

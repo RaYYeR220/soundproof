@@ -1,34 +1,94 @@
-.sp { --ink: #1c1b19; --mute: #5d5a54; --line: #1c1b191f; --go: #1c6b45; display: grid; gap: 12px; color: var(--ink); }
-.sp-state { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.sp-state i { width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 50%; }
-.sp[data-state='signing'] .sp-state i { background: var(--go); border-color: var(--go); }
-.sp[data-state='checking'] .sp-state i { border-radius: 2px; }
-.sp-held { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--mute); }
-.sp-english { min-height: 96px; }
-.sp-live { margin: 0; font-size: 22px; line-height: 30px; }
-.sp-live b { font-weight: 600; }
-.sp-live span { text-decoration: underline dotted; text-underline-offset: 5px; }
-.sp-live em { color: var(--mute); font-style: normal; }
-.sp-phrases { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
-.sp-phrases legend { font-size: 14px; color: var(--mute); padding: 0 0 4px; }
-.sp-phrase { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
-.sp-phrase textarea { grid-column: 1 / -1; box-sizing: border-box; width: 100%; font: 500 22px/30px inherit; font-family: inherit; font-size: 22px; line-height: 30px; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 8px; background: #fff; color: inherit; resize: none; field-sizing: content; }
-.sp-phrase button { justify-self: start; }
-.sp-live s { color: var(--mute); }
-.sp-stage { position: relative; }
-.sp-stage figure { margin: 0; }
-.sp-stage video { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; background: #1f7a8c; border-radius: 8px; }
-.sp-stage video[data-mirror] { transform: scaleX(-1); }
-.sp[data-state='signing'] .sp-self video { outline: 4px solid var(--go); }
-.sp-stage[data-avatar] .sp-self { position: absolute; right: 10px; bottom: 34px; width: 28%; }
-.sp-avatar figcaption { font-size: 13px; color: var(--mute); padding-top: 6px; }
-.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.sp button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--ink); background: transparent; color: inherit; cursor: pointer; }
-.sp button.sp-main, .sp-consent button.sp-main { background: var(--go); border-color: var(--go); color: #fff; }
+.sp,
+.sp-consent {
+  --teal: #1e7a8b;
+  --ink: #0c2930;
+  --light: #f2f6f3;
+  --soft: #48606a;
+  --edge: #6d848b;
+  --line: #c3d0cf;
+  --yellow: #ffe08a;
+  color: var(--ink);
+  font: 400 16px/1.5 'Manrope Variable', Manrope, system-ui, sans-serif;
+}
+.sp {
+  --pad: 24px;
+  display: grid;
+  grid-template: 'top' auto 'stage' auto 'strip' 1fr / minmax(0, 1fr);
+  background: linear-gradient(var(--teal), var(--teal)) no-repeat;
+  background-size: 100% 60%;
+}
+.sp :focus-visible, .sp-consent :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; border-radius: 6px; }
+.sp button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--edge); background: none; color: inherit; cursor: pointer; }
+.sp button:hover:enabled { border-color: var(--ink); background: #e4ecea; }
+.sp button.sp-main { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sp button.sp-main:hover:enabled { background: #17414b; }
 .sp button:disabled { opacity: .45; cursor: default; }
-.sp :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.sp-hint { margin: 0; font-size: 15px; color: var(--mute); min-height: 1.4em; }
-.sp-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 240px; overflow: auto; }
-.sp-log span { display: block; font-size: 13px; color: var(--mute); }
-.sp-settings label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+
+/* Where signing is. */
+.sp-top { grid-area: top; padding: 14px var(--pad) 12px; min-height: 148px; box-sizing: border-box; background: var(--teal); color: #fff; }
+.sp-state { display: flex; align-items: center; gap: 10px; margin: 0; min-height: 32px; font-size: 17px; line-height: 24px; }
+.sp-state strong { font-weight: 700; }
+.sp-state i { flex: none; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; box-sizing: border-box; }
+.sp[data-state='signing'] .sp-state i { background: var(--yellow); border-color: var(--yellow); }
+.sp[data-state='checking'] .sp-state i { background: #fff; border-radius: 2px; }
+.sp[data-state='connecting'] .sp-state i, .sp[data-state='waiting'] .sp-state i, .sp[data-state='saying'] .sp-state i { border-right-color: transparent; }
+.sp[data-state='ended'] .sp-state i { border-radius: 0; height: 0; border-width: 0 0 3px; }
+.sp-held { margin-left: auto; font-variant-numeric: tabular-nums; }
+.sp-guide, .sp-answer { margin: 4px 0 0; max-width: 34em; text-wrap: pretty; }
+.sp-answer { font-size: 21px; line-height: 27px; font-weight: 700; letter-spacing: -.02em; color: var(--yellow); }
+
+.sp-note { margin: 6px 0 0; font-size: 14px; line-height: 20px; }
+
+.sp-you, .sp-them { margin: 0; }
+.sp-you video, .sp-them video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sp-you video[data-mirror] { transform: scaleX(-1); }
+.sp-you, .sp-them { grid-area: stage; position: relative; aspect-ratio: 4 / 3; width: 100%; max-height: var(--stage, none); background: var(--teal); }
+.sp[data-stage='you'] .sp-them { visibility: hidden; }
+.sp[data-state='signing'] .sp-you::after { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: var(--yellow); }
+
+/* Where English is. While the answer is signed, you stand here, small, next to what you said. */
+.sp-strip { grid-area: strip; display: grid; align-content: start; gap: 14px; padding: 16px var(--pad) 28px; background: var(--light); }
+.sp[data-stage='site'] .sp-you { grid-area: strip; z-index: 1; width: 116px; aspect-ratio: 5 / 4; margin-left: var(--pad); align-self: start; }
+.sp[data-stage='site'] .sp-you video { object-fit: cover; }
+.sp[data-stage='site'] .sp-english { margin-left: 132px; }
+.sp-english { min-height: 84px; }
+.sp-label { margin: 0 0 4px; font-size: 15px; line-height: 22px; color: var(--soft); }
+.sp-live { margin: 0; font-size: 24px; line-height: 32px; letter-spacing: -.025em; text-wrap: pretty; }
+.sp-live b { font-weight: 600; }
+.sp-live span { text-decoration: underline dotted 2px; text-underline-offset: 6px; text-decoration-color: var(--edge); }
+.sp-live s { color: var(--soft); }
+.sp-live em { font-style: normal; font-size: 17px; letter-spacing: 0; color: var(--soft); }
+.sp-phrases { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+.sp-phrase { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-phrase textarea { flex: 1 1 100%; box-sizing: border-box; min-height: 54px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.025em; resize: none; field-sizing: content; }
+.sp-phrase button { min-height: 44px; padding: 0 16px; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 10px; min-height: 48px; }
+
+.sp-settings { display: flex; flex-wrap: wrap; align-items: start; gap: 0 28px; border-top: 1px solid var(--line); padding-top: 8px; }
+.sp-settings summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.sp-settings details[open] { flex-basis: 100%; }
+.sp-switch { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.sp-switch input { appearance: none; flex: none; width: 40px; height: 24px; margin: 0; border: 2px solid var(--edge); border-radius: 12px; background: #fff; cursor: pointer; position: relative; }
+.sp-switch input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--edge); transition: transform .15s; }
+.sp-switch input:checked { background: var(--teal); border-color: var(--teal); }
+.sp-switch input:checked::after { background: #fff; transform: translateX(16px); }
+
+.sp-log { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 12px; max-height: 320px; overflow: auto; }
+.sp-log[hidden] { display: none; }
+.sp-log span { display: block; font-size: 14px; line-height: 20px; color: var(--soft); }
+.sp-log li[data-who='you'] { font-weight: 600; }
+.sp-log li[data-who='you'] span { font-weight: 400; }
+
+.sp-consent { background: var(--teal); color: #fff; }
+.sp-consent h2 { margin: 0; font-size: 40px; line-height: 1.08; font-weight: 500; letter-spacing: -.045em; }
+.sp-consent ul { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; max-width: 34em; }
+.sp-consent li { padding-left: 18px; position: relative; }
+.sp-consent li::before { content: ''; position: absolute; left: 0; top: .6em; width: 7px; height: 7px; background: var(--yellow); }
+.sp-consent p { margin: 20px 0 0; max-width: 34em; }
+.sp-consent .sp-choose p { margin: 0; width: 100%; }
+.sp-consent a { color: inherit; text-underline-offset: 3px; }
+.sp-consent .sp-choose { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-top: 26px; }
+.sp-consent button { font: inherit; font-weight: 600; min-height: 44px; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.sp-consent button.sp-main { min-height: 54px; padding: 0 28px; border-radius: 27px; background: var(--yellow); color: var(--ink); font-weight: 700; text-decoration: none; }
+.sp-consent button.sp-main:hover { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .sp * { transition: none; animation: none; } }

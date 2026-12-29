@@ -16,8 +16,9 @@ playwright-report/
 __screenshots__/
 .vitest-attachments/
 
-# built from packages/core
+# built from packages/core and apps/extension
 apps/web/public/soundproof-page.js
+apps/web/public/soundproof-extension.zip
 next-env.d.ts
 *.tsbuildinfo
 eval/stopped.png

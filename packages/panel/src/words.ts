@@ -18,6 +18,34 @@ export function headline(s: ControllerState, site: string): string {
   return turn.phase === 'reading' ? `${site} answered. Sign when you like` : 'Ready. Sign when you like';
 }
 
+/** What to do next, in one sentence. Problems come before advice. */
+export function guide(s: ControllerState, site: string, tooDark: boolean): string {
+  const { turn } = s;
+  if (s.voiceFailed) return "The voice for this site couldn't be made. Your text is still here, try sending it again.";
+  if (s.call === 'ready' && s.weakLink) return 'Your connection is thin right now, so signing may be misread. Move closer to the router or close other calls.';
+  if (s.call === 'ready' && tooDark) return "It's dark where you are. Turn on a light in front of you so your hands stand out.";
+  if (s.sendAt !== null) return 'Sending in a moment.';
+  if (turn.phase === 'checking')
+    return turn.missed
+      ? "I couldn't read the last part. Sign it again, or send what is here."
+      : 'Change a word, or keep signing to add to it.';
+  if (s.reading && s.manual) return 'Press "I\'m done" when you are.';
+  if (s.reading) return 'Rest your hands when you are done.';
+  if (turn.phase === 'signing') return 'This takes a few seconds.';
+  if (s.call === 'ready' && turn.siteListening) return 'Just start. Your hands are noticed when they move, and when they rest.';
+  if (s.call === 'ready' && !turn.log.length) return `Turn to ${site} and press its call or microphone button.`;
+  return '';
+}
+
+/** What the English on screen is, right now. */
+export function label(s: ControllerState): string {
+  const { turn } = s;
+  if (turn.phase === 'checking') return turn.phrases.some((p) => p.text.trim() !== p.read) ? 'Corrected by you' : 'Check it before it goes';
+  if (turn.phase === 'saying') return 'On its way';
+  if (turn.phase === 'signing') return turn.settled || turn.live ? 'First guess, still reading' : 'Your English';
+  return turn.log.some((e) => e.who === 'you') ? 'You signed' : 'Your English';
+}
+
 const ENDED: Record<EndReason, string> = {
   'hung-up': 'Disconnected',
   idle: 'Paused after two quiet minutes. Nothing was lost',

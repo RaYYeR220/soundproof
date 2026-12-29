@@ -28,31 +28,38 @@ function Options() {
 
   return (
     <main className="wide">
-      <h1>Settings</h1>
-      <h2>Your Sign-Speak key</h2>
-      <p>Without a key you can try Soundproof with a small daily allowance. With your own there is no limit from us. It stays on this computer and is sent to Sign-Speak only.</p>
-      {saved ? (
-        <button type="button" onClick={() => settings.forgetKey().then(() => (setSaved(false), setNote('Forgotten.')))}>Forget my key</button>
-      ) : (
-        <form className="row" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <input type="password" aria-label="Sign-Speak secret key" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
-          <button type="submit" className="sp-main" disabled={!key.trim()}>Save</button>
-        </form>
-      )}
-      <p role="status">{note}</p>
-      <h2>Sites that are always ready</h2>
-      {sites.length ? (
-        <ul>
-          {sites.map((s) => (
-            <li key={s} className="row">
-              {s.replace(/\/\*$/, '')}
-              <button type="button" onClick={() => setAlways(s, false).then(readSites)}>Remove</button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>None yet. Soundproof works only where you click its icon.</p>
-      )}
+      <header>
+        <h1>Settings</h1>
+      </header>
+      <div className="on-teal" />
+      <section className="part">
+        <h2>Your Sign-Speak key</h2>
+        <p>Without a key you share a small daily allowance with everybody else. With your own there is no limit from us. It stays on this computer and is sent to Sign-Speak only.</p>
+        {saved ? (
+          <button type="button" onClick={() => settings.forgetKey().then(() => (setSaved(false), setNote('Forgotten.')))}>Forget my key</button>
+        ) : (
+          <form className="row" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+            <input type="password" aria-label="Sign-Speak secret key" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
+            <button type="submit" className="ink" disabled={!key.trim()}>Save</button>
+          </form>
+        )}
+        <p role="status">{note}</p>
+      </section>
+      <section className="part">
+        <h2>Sites that are always ready</h2>
+        {sites.length ? (
+          <ul>
+            {sites.map((s) => (
+              <li key={s} className="row">
+                {s.replace(/\/\*$/, '')}
+                <button type="button" onClick={() => setAlways(s, false).then(readSites)}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>None yet. Soundproof works only where you click its icon.</p>
+        )}
+      </section>
     </main>
   );
 }

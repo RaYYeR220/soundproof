@@ -5,12 +5,14 @@
   "scripts": {
     "page-script": "pnpm --filter soundproof build",
     "dev": "pnpm page-script && next dev -p 4610",
-    "build": "pnpm page-script && next build",
+    "build": "pnpm page-script && pnpm extension-zip && next build",
     "start": "next start -p 4610",
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "extension-zip": "pnpm --filter extension zip && node scripts/extension.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
     "@neondatabase/serverless": "^1.2.2",
     "@soundproof/panel": "workspace:*",
     "next": "^16.5.3",

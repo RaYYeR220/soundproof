@@ -1,12 +1,37 @@
-:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #1c1b19; background: #f4f2ec; }
-body { margin: 0; }
-main { padding: 16px; display: grid; gap: 14px; }
-main.wide { max-width: 640px; margin: 48px auto; }
-h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.02em; margin: 0; }
-h2 { font-size: 20px; margin: 0; }
+:root { --teal: #1e7a8b; --ink: #0c2930; --light: #f2f6f3; --soft: #48606a; --edge: #6d848b; --yellow: #ffe08a; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--light); color: var(--ink); font: 400 16px/1.5 'Manrope Variable', Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; border-radius: 6px; }
+h1 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.045em; text-wrap: balance; }
+h2 { margin: 0; font-size: 21px; line-height: 27px; letter-spacing: -.02em; }
 p { margin: 0; }
-button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #1c1b19; background: transparent; color: inherit; cursor: pointer; }
-.sp-main { background: #1c6b45; border-color: #1c6b45; color: #fff; }
-input[type='password'] { font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #1c1b19; border-radius: 8px; width: 100%; box-sizing: border-box; }
-.note { border: 1px solid #1c1b1933; border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
-.row { display: flex; gap: 8px; align-items: center; }
+button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--edge); background: none; color: inherit; cursor: pointer; }
+button:hover:enabled { border-color: var(--ink); background: #e4ecea; }
+button:disabled { opacity: .45; }
+.yellow { background: var(--yellow); border-color: var(--yellow); color: var(--ink); font-weight: 700; }
+.yellow:hover:enabled { background: #fff; border-color: #fff; }
+
+/* One message on the teal: set up, declined, something wrong. */
+.say { min-height: 100vh; background: var(--teal); color: #fff; padding: 40px 24px; display: grid; align-content: start; justify-items: start; gap: 16px; }
+/* Permission for a voice part that belongs to another company. */
+.ask { background: var(--ink); color: #fff; padding: 14px 24px 18px; display: grid; justify-items: start; gap: 10px; }
+.always { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.always input { width: 20px; height: 20px; margin: 0; accent-color: var(--teal); }
+
+.wide { min-height: 100vh; }
+.wide > * { padding-inline: max(28px, (100vw - 720px) / 2); }
+.wide > header { background: var(--teal); color: #fff; padding-block: 72px 0; }
+.wide > header h1 { font-size: 60px; line-height: 1; letter-spacing: -.055em; }
+.wide > header p { margin-top: 20px; max-width: 32em; font-size: 18px; }
+.wide > .on-teal { background: var(--teal); color: #fff; padding-block: 44px 72px; }
+.wide .sp-consent h2 { font-size: 30px; }
+.steps { margin: 0; padding: 48px 0 72px; list-style-position: inside; display: grid; gap: 14px; font-size: 18px; }
+.steps li::marker { font-weight: 700; }
+.part { padding-block: 36px 0; display: grid; justify-items: start; gap: 12px; }
+.part:last-child { padding-bottom: 72px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; width: 100%; }
+.part ul { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; }
+.part li { justify-content: space-between; border-top: 1px solid #c3d0cf; padding-top: 8px; }
+input[type='password'] { flex: 1 1 280px; font: inherit; min-height: 48px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: inherit; }
+.ink { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ink:hover:enabled { background: #17414b; }

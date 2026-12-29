@@ -1,11 +1,11 @@
 import type { ControllerState } from 'soundproof';
 import { blank } from 'soundproof';
 import { byTurn } from '../src/panel';
-import { cameraProblem, canResume, headline } from '../src/words';
+import { cameraProblem, canResume, guide, headline, label } from '../src/words';
 
 const state = (turn: Partial<ControllerState['turn']> = {}, over: Partial<ControllerState> = {}): ControllerState => ({
   turn: { ...blank(), ...turn }, call: 'ready', position: null, reason: null, site: null, via: null, mode: 'check',
-  avatar: false, avatarSigning: false, reading: false, heldSince: null, sendAt: null, voiceFailed: false, weakLink: false, ...over,
+  avatar: false, avatarSigning: false, reading: false, manual: false, heldSince: null, sendAt: null, voiceFailed: false, weakLink: false, ...over,
 });
 const you = { who: 'you' as const, text: 'Hi.' };
 const site = { who: 'site' as const, id: 'a', text: 'Hello.' };
@@ -32,6 +32,29 @@ test.each<[string, ControllerState]>([
 
 test('text waiting to be checked stays in the headline even when the call is over', () => {
   expect(headline(state({ phase: 'checking', draft: 'Hi.' }, { call: 'ended', reason: 'time' }), 'Acme')).toMatch(/^Check your English/);
+});
+
+const phrase = (read: string, text = read) => ({ id: read, read, text });
+
+test.each<[string, RegExp, ControllerState, boolean?]>([
+  ['a dead voice comes first', /voice for this site/, state({}, { voiceFailed: true, weakLink: true })],
+  ['then the connection', /connection is thin/, state({}, { weakLink: true }), true],
+  ['then the light', /Turn on a light/, state({ siteListening: true }), true],
+  ['no call yet, no complaints about light', /^$/, state({}, { call: 'off' }), true],
+  ['where to start', /Turn to Acme/, state()],
+  ['how to sign', /Just start/, state({ siteListening: true })],
+  ['how to stop, by hand', /I'm done/, state({ phase: 'signing' }, { reading: true, manual: true })],
+  ['how to stop, by itself', /Rest your hands/, state({ phase: 'signing' }, { reading: true })],
+  ['checking', /Change a word/, state({ phase: 'checking' })],
+  ['checking after a miss', /couldn't read the last part/, state({ phase: 'checking', missed: true })],
+])('guide: %s', (_, words, s, dark = false) => expect(guide(s, 'Acme', dark)).toMatch(words));
+
+test('the English is labelled for what it is', () => {
+  expect(label(state())).toBe('Your English');
+  expect(label(state({ phase: 'signing', live: 'Please' }))).toBe('First guess, still reading');
+  expect(label(state({ phase: 'checking', phrases: [phrase('Two pizza.')] }))).toBe('Check it before it goes');
+  expect(label(state({ phase: 'checking', phrases: [phrase('Two pizza.', 'Two pizzas.')] }))).toBe('Corrected by you');
+  expect(label(state({ log: [you, site] }))).toBe('You signed');
 });
 
 test('an answer written down in pieces is shown as one', () => {
