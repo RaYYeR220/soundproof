@@ -22,11 +22,9 @@
    ends above 44% of its height, where no frame of any answer has a hand, an elbow or a head. */
 .answer { position: relative; }
 .signer { position: absolute; bottom: 0; right: calc(var(--says) - var(--sw) * .3); width: var(--sw); height: var(--sh); }
-.signer video, .you video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.signer video { transition: opacity .35s; mask: linear-gradient(90deg, transparent, #000 1.1%, #000 98%, transparent); }
-.signer video[data-on], .you video[data-on] { opacity: 1; }
-/* The resting shot has a slightly different backdrop: its empty sides and top fade into the page. */
-.signer .rest { mask: linear-gradient(90deg, transparent 1%, #000 15%, #000 84%, transparent 99%), linear-gradient(transparent, #000 4%); mask-composite: intersect; }
+.signer > *, .you video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.signer > * { transition: opacity .35s; mask: linear-gradient(90deg, transparent, #000 1.1%, #000 98%, transparent); }
+.signer > [data-on], .you video[data-on] { opacity: 1; }
 .says { position: absolute; z-index: 1; right: 0; width: var(--says); bottom: calc(var(--sh) * .58); height: calc(var(--sh) * .42 + 4px); }
 .says b { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
 .says small { display: block; font-size: 14px; line-height: 20px; }

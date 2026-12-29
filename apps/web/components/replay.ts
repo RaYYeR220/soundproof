@@ -28,13 +28,13 @@ export const TURNS: Recorded[] = [
       [5.01, 'Can you send a technician tomorrow morning?'],
     ],
     answer: 'We have availability tomorrow between 9 and 11 or between 14 and 16. Which time slot would you prefer?',
-    signed: 'answer-slots', long: 7.3, source: OWN,
+    signed: 'answer-slots', long: 7.2, source: OWN,
   },
   {
     button: 'Say thank you', clip: 'thanks', from: 2, stop: 3.76, final: 4.01, wait: 1,
     reads: [[3.68, 'Thank you for your help!'], [4.01, 'Thank you for your help.']],
     answer: "You're welcome. Is there anything else I can assist you with today?",
-    signed: 'answer-welcome', long: 3.92, source: OWN,
+    signed: 'answer-welcome', long: 4.02, source: OWN,
   },
   {
     button: 'Take your time', clip: 'stopped', from: 2.6, stop: 4.6, final: 3.4, wait: 2, auto: true,

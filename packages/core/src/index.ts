@@ -8,6 +8,7 @@ export { isJunk } from './junk.ts';
 export { type Gate, installMic } from './mic.ts';
 export { startPageAgent } from './page.ts';
 export { channelPort, framePort, type FromPage, type Port, type ToPage, type Via } from './protocol.ts';
+export { recorded } from './recorded.ts';
 export { installRecognition, type RecognitionHub } from './recognition.ts';
 export type { EndReason } from './reasons.ts';
 export { installReplyTap, type ReplyTap } from './reply.ts';

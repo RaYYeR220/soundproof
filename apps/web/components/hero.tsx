@@ -16,7 +16,6 @@ export function Hero({ proof }: { proof: string }) {
   const clock = useRef({ turn: 0, before: null as number | null, t: STILL, playing: true });
   const you = useRef<(HTMLVideoElement | null)[]>([]);
   const them = useRef<(HTMLVideoElement | null)[]>([]);
-  const rest = useRef<HTMLVideoElement>(null);
 
   function draw() {
     const c = clock.current;
@@ -30,7 +29,6 @@ export function Hero({ proof }: { proof: string }) {
       const old = next.signing === i && i !== c.turn;
       hold(el, next.signing === i, old ? long : c.t - times(TURNS[i]!).sign, long - 0.06, c.playing);
     });
-    if (rest.current) hold(rest.current, next.signing === null, 0.1, 0.1, false);
   }
   function choose(i: number) {
     const c = clock.current;
@@ -101,7 +99,7 @@ export function Hero({ proof }: { proof: string }) {
           <p>{v.answer}</p>
         </div>
         <div className={css.signer} role="img" aria-label="Computer-made signing of the site's answer. The same words are shown as text.">
-          <Clip src="thanks" first className={css.rest} ref={rest} />
+          <img src="/clips/answer-rest.webp" alt="" data-on={v.signing === null || undefined} />
           {TURNS.map((u, i) => <Clip key={u.signed} src={u.signed} first={i === 0} ref={(el) => void (them.current[i] = el)} />)}
         </div>
       </section>

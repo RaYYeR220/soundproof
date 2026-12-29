@@ -26,14 +26,14 @@ export class Floor {
   /** Call often. Returns the line to say now, or null. */
   tick(i: FloorInput): string | null {
     if (i.phase === 'saying') this.#said = 0;
+    // The agent's patience starts when the last word is over, whoever said it, and not when hands go up:
+    // somebody who thinks for four seconds before signing has already used most of it.
+    if (i.siteSpeaking || i.lineOn || i.phase === 'saying') this.#quietSince = i.now;
+    else if (!i.talks || !i.siteListening || i.via !== 'microphone') this.#quietSince = null;
+    else this.#quietSince ??= i.now;
+
     const busy = i.phase === 'signing' || i.phase === 'checking' || i.phase === 'reading';
-    if (!busy || i.siteSpeaking || i.lineOn || !i.talks || !i.siteListening || i.via !== 'microphone') {
-      // The agent's patience starts when the last word is over, whoever said it.
-      this.#quietSince = i.siteSpeaking || i.lineOn ? i.now : null;
-      return null;
-    }
-    this.#quietSince ??= i.now;
-    if (i.now - this.#quietSince < this.o.quietMs || this.#said >= this.o.maxPerTurn) return null;
+    if (!busy || this.#quietSince === null || i.now - this.#quietSince < this.o.quietMs || this.#said >= this.o.maxPerTurn) return null;
     this.#said++;
     this.#quietSince = i.now;
     return this.o.line;

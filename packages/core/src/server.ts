@@ -16,8 +16,9 @@ export const SESSION = {
     // The browser starts and stops recognition itself, because the person can also do it by hand.
     sign_activity_detection: { enabled: true, autotrigger: false },
   },
+  // Not the avatar we use as the sample signer, so nobody has to wonder who is talking.
   // Comes out of the video as #1e7a8b, the colour of our stage, so the avatar stands on it without a box.
-  slg: { avatar: 'v2-subject-1', background: 'solid', background_color: '#26828A', fps: 24 },
+  slg: { avatar: 'v2-subject-3', background: 'solid', background_color: '#26828A', fps: 24 },
 } as const;
 
 export class Refused extends Error {

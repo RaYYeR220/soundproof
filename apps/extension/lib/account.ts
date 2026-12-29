@@ -1,8 +1,9 @@
-import { type EndReason, type Mint, NoSession } from 'soundproof';
+import { type EndReason, type Mint, NoSession, recorded } from 'soundproof';
 import { Refused, signSpeak } from 'soundproof/server';
 
 const HOME = import.meta.env.WXT_SERVER ?? 'https://soundproof-seven.vercel.app';
 export const SIGN_SPEAK = 'https://api.sign-speak.com/*';
+const LINE = '/waiting-line.mp3';
 
 export interface Settings {
   consent?: boolean;
@@ -29,7 +30,7 @@ export function account(key: string | undefined): Account {
     const api = signSpeak(key);
     return {
       mint: () => api.mint().catch((e) => { throw new NoSession(e instanceof Refused ? e.reason : 'server'); }),
-      say: api.speak,
+      say: recorded(LINE, api.speak),
       feedback: (id, text) => void api.feedback(id, text).catch(() => {}),
     };
   }
@@ -40,7 +41,7 @@ export function account(key: string | undefined): Account {
   };
   return {
     mint: async () => (await post('/api/session', {})).json(),
-    say: async (text) => (await post('/api/say', { text })).arrayBuffer(),
+    say: recorded(LINE, async (text) => (await post('/api/say', { text })).arrayBuffer()),
     feedback: (segment_id, correction) => void post('/api/feedback', { segment_id, correction }).catch(() => {}),
   };
 }

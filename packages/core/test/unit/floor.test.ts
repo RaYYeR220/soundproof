@@ -21,6 +21,22 @@ test('never talks over the site, and counts from when the site stopped', () => {
   expect(f.tick(at(13_000))).toBe(LINE);
 });
 
+test('thinking first does not cost the person the line: the wait counts from the last word, not from the hands', () => {
+  const f = make();
+  f.tick(at(0, { phase: 'reading', siteSpeaking: true }));
+  f.tick(at(100, { phase: 'reading' }));
+  for (let t = 200; t < 3500; t += 100) expect(f.tick(at(t, { phase: 'ready' }))).toBeNull();
+  expect(f.tick(at(3500))).toBeNull();
+  expect(f.tick(at(4000))).toBe(LINE);
+});
+
+test('hands that go up after a long pause get the line at once', () => {
+  const f = make();
+  f.tick(at(0, { phase: 'ready', siteSpeaking: true }));
+  for (let t = 100; t <= 6000; t += 100) expect(f.tick(at(t, { phase: 'ready' }))).toBeNull();
+  expect(f.tick(at(6100))).toBe(LINE);
+});
+
 test.each(['signing', 'checking', 'reading'] as const)('waits with the person while %s', (phase) => {
   const f = make();
   f.tick(at(0, { phase }));
