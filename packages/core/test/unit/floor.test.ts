@@ -1,9 +1,9 @@
 import { Floor, type FloorInput } from '../../src/floor';
 
-const LINE = 'One moment, please. I am still signing.';
+const LINE = 'One moment please.';
 const make = () => new Floor({ quietMs: 4000, maxPerTurn: 3, line: LINE });
 const at = (now: number, more: Partial<FloorInput> = {}): FloorInput => ({
-  phase: 'signing', siteSpeaking: false, siteListening: true, via: 'microphone', now, ...more,
+  phase: 'signing', siteSpeaking: false, siteListening: true, lineOn: false, via: 'microphone', now, ...more,
 });
 
 test('speaks once the site has waited four seconds, not before', () => {
@@ -40,6 +40,15 @@ test('says nothing to a site that takes text, or one that is not listening', () 
   const b = make();
   b.tick(at(0, { siteListening: false }));
   expect(b.tick(at(9000, { siteListening: false }))).toBeNull();
+});
+
+test('leaves the agent time to answer the line: the wait starts when the line is over', () => {
+  const f = make();
+  f.tick(at(0));
+  expect(f.tick(at(4000))).toBe(LINE);
+  for (let t = 4100; t <= 6500; t += 100) expect(f.tick(at(t, { lineOn: true }))).toBeNull();
+  expect(f.tick(at(10_400))).toBeNull();
+  expect(f.tick(at(10_500))).toBe(LINE);
 });
 
 test('three times a turn at most, with the wait starting over each time', () => {

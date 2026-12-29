@@ -1,5 +1,6 @@
 import type { ControllerState } from 'soundproof';
 import { blank } from 'soundproof';
+import { byTurn } from '../src/panel';
 import { cameraProblem, canResume, headline } from '../src/words';
 
 const state = (turn: Partial<ControllerState['turn']> = {}, over: Partial<ControllerState> = {}): ControllerState => ({
@@ -31,6 +32,14 @@ test.each<[string, ControllerState]>([
 
 test('text waiting to be checked stays in the headline even when the call is over', () => {
   expect(headline(state({ phase: 'checking', draft: 'Hi.' }, { call: 'ended', reason: 'time' }), 'Acme')).toMatch(/^Check your English/);
+});
+
+test('an answer written down in pieces is shown as one', () => {
+  expect(byTurn([site, { ...site, id: 'b', text: 'How can I help?' }, you, site])).toEqual([
+    { who: 'site', text: 'Hello. How can I help?' },
+    { who: 'you', text: 'Hi.' },
+    { who: 'site', text: 'Hello.' },
+  ]);
 });
 
 test('a used-up budget can’t be resumed, a lost connection can', () => {

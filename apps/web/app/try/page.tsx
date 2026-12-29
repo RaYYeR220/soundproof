@@ -7,7 +7,14 @@ import { Controller, framePort, openIris } from 'soundproof';
 import { feedback, mint, say } from '../../lib/client';
 import { SAMPLES, type SampleCamera, sampleCamera } from './sample-camera';
 
+/** Two voice pages that know nothing about signing: one listens through the browser, one through the raw microphone. */
+const SITES = [
+  { id: 'helpline', name: 'Support line', how: 'Browser speech recognition' },
+  { id: 'agent', name: 'Voice agent', how: 'Plain microphone' },
+] as const;
+
 export default function Try() {
+  const [site, setSite] = useState<(typeof SITES)[number]['id']>('helpline');
   const frame = useRef<HTMLIFrameElement>(null);
   const camera = useRef<MediaStream | null>(null);
   const [controller, setController] = useState<Controller | null>(null);
@@ -76,7 +83,18 @@ export default function Try() {
           </Consent>
         )}
       </div>
-      <iframe ref={frame} src="/sites/helpline.html" title="Northwind Internet, a voice-only support page" allow="microphone" />
+      <div className="try-site">
+        <fieldset className="try-sites">
+          <legend>Voice site to sign to</legend>
+          {SITES.map((s) => (
+            <label key={s.id}>
+              <input type="radio" name="site" checked={site === s.id} onChange={() => setSite(s.id)} />
+              {s.name} <span>{s.how}</span>
+            </label>
+          ))}
+        </fieldset>
+        <iframe ref={frame} src={`/sites/${site}.html`} title="Northwind Internet, a voice-only support page" allow="microphone" />
+      </div>
     </main>
   );
 }

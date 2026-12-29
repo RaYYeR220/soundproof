@@ -1,5 +1,5 @@
 import { roomTone } from './bus';
-import { type IrisEvent, readEvent } from './iris-events';
+import { eventReader, type IrisEvent } from './iris-events';
 import { type EndReason, reasonFor } from './reasons';
 import { ownConnections } from './reply';
 
@@ -39,6 +39,7 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
   const ctx = new AudioContext();
   const siteAudio = ctx.createMediaStreamDestination();
   roomTone(ctx).connect(siteAudio);
+  const read = eventReader();
   let playAt = 0;
   let pc: RTCPeerConnection | undefined;
   let events: RTCDataChannel | undefined;
@@ -67,7 +68,7 @@ export function openIris(o: { mint(): Promise<Mint>; camera: MediaStream }): Iri
     ownConnections.add(pc);
     events = pc.createDataChannel('sign-speak-events');
     events.onmessage = (m) => {
-      const e = readEvent(JSON.parse(m.data));
+      const e = read(JSON.parse(m.data));
       if (e?.type === 'state' && e.state === 'ended') return end(e.reason);
       if (e) emit(e);
     };

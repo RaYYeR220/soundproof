@@ -1,4 +1,4 @@
-import { supportAgent } from './agent';
+import { hear, supportAgent, voice } from './agent';
 import { type Deps, type Route, handle } from './handlers';
 import { signSpeak } from 'soundproof/server';
 import { memoryStore, postgresStore } from './store';
@@ -17,6 +17,8 @@ function live(): Omit<Deps, 'origin'> {
     store: url ? postgresStore(url) : memoryStore(),
     api: signSpeak(need('SIGN_SPEAK_API_KEY')),
     agent: (m) => supportAgent(need('VENICE_API_KEY'), m),
+    hear: (wav) => hear(need('VENICE_API_KEY'), wav),
+    voice: (text) => voice(need('VENICE_API_KEY'), text),
     salt: process.env.VERCEL ? need('VISITOR_SALT') : 'local',
     paused: process.env.DEMO_PAUSED === '1',
     extension: process.env.EXTENSION_ORIGIN,

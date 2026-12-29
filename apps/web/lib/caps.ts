@@ -10,6 +10,8 @@ export const LIMITS = {
   /** Characters turned into speech. */
   say: { visitor: 4_000, everyone: 40_000 },
   agent: { visitor: 80, everyone: 3_000 },
+  /** Spoken turns with the microphone page. */
+  line: { visitor: 80, everyone: 1_500 },
   feedback: { visitor: 40, everyone: 1_000 },
 } as const;
 

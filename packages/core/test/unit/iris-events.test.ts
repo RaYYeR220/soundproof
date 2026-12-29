@@ -1,4 +1,4 @@
-import { readEvent } from '../../src/iris-events';
+import { eventReader, readEvent } from '../../src/iris-events';
 import { raiseStartBitrate } from '../../src/iris';
 
 test('reads a live update and a result the way the API sends them', () => {
@@ -35,4 +35,17 @@ test('the start bitrate is raised for video only', () => {
   const out = raiseStartBitrate(sdp);
   expect(out).toContain('a=fmtp:111 minptime=10\r\n');
   expect(out).toContain('a=fmtp:102 packetization-mode=1;x-google-min-bitrate=600;x-google-start-bitrate=1800');
+});
+
+test('an answer that was never closed is not overwritten by the next one', () => {
+  // Recorded on Dec 29: both came as one item, eleven seconds apart.
+  const read = eventReader();
+  const heard = (text: string, start: number, end: number, item = 'item_3cec') =>
+    read({ type: 'asr.transcript.delta', item_id: item, text, segments: [{ id: 's', text, start, end }] });
+  const ids = [
+    heard('How can I', 3.54, 3.84), heard('how can I help?', 3.54, 4.44),
+    heard('T', 15.18, 15.24), heard('Take your time.', 15.18, 16.08),
+    heard('You', 24.6, 24.66, 'item_a166'),
+  ].map((e) => (e as { id: string }).id);
+  expect(ids).toEqual(['item_3cec', 'item_3cec', 'item_3cec@15.18', 'item_3cec@15.18', 'item_a166']);
 });

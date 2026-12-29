@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Internet: voice agent</title>
+<!-- What the extension injects on sites we don't control. Everything below is an ordinary voice page. -->
+<script src="/soundproof-page.js"></script>
+<link rel="stylesheet" href="/sites/site.css">
+</head>
+<body>
+<header>Northwind Internet <span>Support, 8 to 20 every day</span></header>
+<main>
+  <h1>Talk to our support agent</h1>
+  <p>Tell it what is wrong and it will fix it or book a technician. Voice only.</p>
+  <button id="call" type="button">Start a call</button>
+  <div id="state" role="status"></div>
+</main>
+<script src="/sites/agent.js"></script>
+</body>
+</html>

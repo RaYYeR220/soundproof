@@ -4,13 +4,15 @@ export interface FloorInput {
   phase: Phase;
   siteSpeaking: boolean;
   siteListening: boolean;
+  /** Our own line is being said right now. */
+  lineOn: boolean;
   via: 'microphone' | 'recognition' | null;
   now: number;
 }
 
 /**
  * In ASL, hands that stay up mean "I'm not done". A voice agent can't see that: it hears silence,
- * asks "Are you still there?" after about eight seconds, and may hang up. So while the person is
+ * asks "Are you still there?" after about seven seconds, and may hang up. So while the person is
  * signing, checking or reading, a short line is said for them whenever the agent has waited too long.
  */
 export class Floor {
@@ -23,8 +25,9 @@ export class Floor {
   tick(i: FloorInput): string | null {
     if (i.phase === 'saying') this.#said = 0;
     const busy = i.phase === 'signing' || i.phase === 'checking' || i.phase === 'reading';
-    if (!busy || i.siteSpeaking || !i.siteListening || i.via !== 'microphone') {
-      this.#quietSince = i.siteSpeaking ? i.now : null;
+    if (!busy || i.siteSpeaking || i.lineOn || !i.siteListening || i.via !== 'microphone') {
+      // The agent's patience starts when the last word is over, whoever said it.
+      this.#quietSince = i.siteSpeaking || i.lineOn ? i.now : null;
       return null;
     }
     this.#quietSince ??= i.now;

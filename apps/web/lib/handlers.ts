@@ -7,6 +7,9 @@ export interface Deps {
   api: SignSpeak;
   /** The voice agent on our own demo page. */
   agent(messages: ChatMessage[]): Promise<string>;
+  /** The same agent on the microphone page: it gets sound and answers with sound. */
+  hear(wav: Uint8Array<ArrayBuffer>): Promise<string>;
+  voice(text: string): Promise<ArrayBuffer>;
   salt: string;
   paused: boolean;
   /** Origin of this site. */
@@ -23,6 +26,15 @@ export interface ChatMessage {
 type Handler = (body: any, req: Request, allow: (kind: Parameters<typeof take>[1], by?: number) => Promise<void>, d: Deps) => Promise<Response>;
 
 const MAX_SAY = 400;
+/** 30 seconds of 16 kHz speech. */
+const MAX_WAV = 44 + 30 * 32_000;
+
+function conversation(body: any, allowEmpty = false): ChatMessage[] {
+  const messages = Array.isArray(body?.messages) ? (body.messages as ChatMessage[]).slice(-12) : [];
+  const ok = (allowEmpty || messages.length) && messages.every((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 600);
+  if (!ok) throw new Refused(400, 'server', 'That is not a conversation.');
+  return messages;
+}
 
 const handlers = {
   async session(_body, _req, allow, d) {
@@ -45,11 +57,20 @@ const handlers = {
     return Response.json({ ok: true }, { status: 201 });
   },
   async agent(body, _req, allow, d) {
-    const messages = Array.isArray(body?.messages) ? (body.messages as ChatMessage[]).slice(-12) : [];
-    const ok = messages.length && messages.every((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 600);
-    if (!ok) throw new Refused(400, 'server', 'That is not a conversation.');
+    const messages = conversation(body);
     await allow('agent');
     return Response.json({ text: await d.agent(messages) });
+  },
+  async line(body, _req, allow, d) {
+    const messages = conversation(body, true);
+    const wav = typeof body?.wav === 'string' && body.wav.length <= MAX_WAV * 1.4 ? new Uint8Array(Buffer.from(body.wav, 'base64')) : null;
+    if (!wav || wav.length <= 44 || wav.length > MAX_WAV) throw new Refused(400, 'server', 'That is not a spoken turn.');
+    await allow('line');
+    const heard = await d.hear(wav);
+    // A cough or a chair is not a question.
+    if (!/[a-z0-9]/i.test(heard)) return Response.json({ heard: '' });
+    const text = await d.agent([...messages, { role: 'user', content: heard.slice(0, 600) }]);
+    return Response.json({ heard, text, audio: Buffer.from(await d.voice(text)).toString('base64') });
   },
 } satisfies Record<string, Handler>;
 

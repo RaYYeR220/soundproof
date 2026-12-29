@@ -140,6 +140,17 @@ function Held({ since }: { since: number | null }) {
 
 const WHO: Record<Entry['who'], (site: string) => string> = { you: () => 'You', soundproof: () => 'Soundproof, for you', site: (s) => s };
 
+/** A long answer is written down in pieces. On screen it is one answer. */
+export function byTurn(log: Entry[]): Pick<Entry, 'who' | 'text'>[] {
+  const out: Pick<Entry, 'who' | 'text'>[] = [];
+  for (const { who, text } of log) {
+    const last = out.at(-1);
+    if (who === 'site' && last?.who === 'site') last.text += ` ${text}`;
+    else out.push({ who, text });
+  }
+  return out;
+}
+
 function Conversation({ log, site }: { log: Entry[]; site: string }) {
   const end = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -147,8 +158,8 @@ function Conversation({ log, site }: { log: Entry[]; site: string }) {
   }, [log]);
   return (
     <ol className="sp-log" role="log" aria-label="Conversation" tabIndex={0}>
-      {log.map((e, i) => (
-        <li key={i} data-who={e.who} ref={i === log.length - 1 ? end : undefined}>
+      {byTurn(log).map((e, i, all) => (
+        <li key={i} data-who={e.who} ref={i === all.length - 1 ? end : undefined}>
           <span>{WHO[e.who](site)}</span> {e.text}
         </li>
       ))}

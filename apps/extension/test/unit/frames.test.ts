@@ -63,6 +63,17 @@ test('a widget that disappears is no longer listening or speaking', () => {
   expect(hub.count()).toBe(0);
 });
 
+test('text on its way into a widget that disappears is not lost', () => {
+  const { hub, out } = setup();
+  const widget = frame(hub, 7);
+  widget.send({ t: 'listening', via: 'microphone', on: true });
+  hub.port.post({ t: 'say', id: 'turn-1', text: 'Hi.' });
+  hub.port.post({ t: 'say', id: 'turn-2', text: 'Hi.' });
+  widget.send({ t: 'said', id: 'turn-1', ok: true });
+  widget.close();
+  expect(out.filter((m) => m.t === 'said')).toEqual([{ t: 'said', id: 'turn-1', ok: true }, { t: 'said', id: 'turn-2', ok: false }]);
+});
+
 test('a frame that reloaded is not closed by its old link', () => {
   const { hub } = setup();
   const before = frame(hub, 0);

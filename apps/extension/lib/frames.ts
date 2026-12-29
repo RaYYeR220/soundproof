@@ -20,6 +20,8 @@ export function framesPort(): { port: Port; add(link: FrameLink): void; count():
   /** The frame that is listening now, or was last. Approved text goes there and nowhere else. */
   let active: number | undefined;
   let speaking: number | undefined;
+  /** Text on its way into a frame. If the frame goes away, nobody heard it. */
+  const pending = new Map<string, number>();
   const emit = (m: FromPage) => subs.forEach((cb) => cb(m));
 
   function receive(id: number, raw: any) {
@@ -37,6 +39,9 @@ export function framesPort(): { port: Port; add(link: FrameLink): void; count():
       case 'speaking':
         if (m.on) speaking = id;
         else if (speaking !== id) return;
+        break;
+      case 'said':
+        pending.delete(m.id);
         break;
       case 'reply':
         return emit({ ...m, id: `${id}-${m.id}` });
@@ -59,6 +64,11 @@ export function framesPort(): { port: Port; add(link: FrameLink): void; count():
           emit({ t: 'listening', via: 'recognition', on: false });
           emit({ t: 'listening', via: 'microphone', on: false });
         }
+        for (const [say, frame] of pending)
+          if (frame === id) {
+            pending.delete(say);
+            emit({ t: 'said', id: say, ok: false });
+          }
         if (speaking === id) {
           speaking = undefined;
           emit({ t: 'speaking', on: false });
@@ -72,8 +82,9 @@ export function framesPort(): { port: Port; add(link: FrameLink): void; count():
         if (m.t === 'arm') armed = m.on;
         if (m.t !== 'say') return links.forEach((l) => l.post(m));
         const to = active === undefined ? undefined : links.get(active);
-        if (to) to.post(pack(m));
-        else emit({ t: 'said', id: m.id, ok: false });
+        if (!to) return emit({ t: 'said', id: m.id, ok: false });
+        pending.set(m.id, active!);
+        to.post(pack(m));
       },
       listen(cb) {
         subs.add(cb);

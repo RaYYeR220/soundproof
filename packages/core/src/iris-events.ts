@@ -10,6 +10,23 @@ export type IrisEvent =
   | { type: 'avatar'; signing: boolean }
   | { type: 'usage'; seconds: number };
 
+/**
+ * A spoken item that never got its final event stays open, and whatever is said next, even much
+ * later, comes in under the same id and replaces it. A gap in time tells the two apart.
+ */
+export function eventReader(): (d: any) => IrisEvent | null {
+  let open = { item: '', id: '', end: 0 };
+  return (d) => {
+    const e = readEvent(d);
+    if (e?.type !== 'heard') return e;
+    const start = d.segments?.[0]?.start ?? 0;
+    const end = d.segments?.at(-1)?.end ?? start;
+    const later = e.id === open.item && start > open.end + 1;
+    open = { item: e.id, id: e.id !== open.item ? e.id : later ? `${e.id}@${start}` : open.id, end };
+    return { ...e, id: open.id };
+  };
+}
+
 /** Turns one Sign-Speak realtime event into what the rest of the app needs to know, or nothing. */
 export function readEvent(d: any): IrisEvent | null {
   switch (d.type) {

@@ -154,10 +154,41 @@ test('Flow waits for a site that stopped listening', async () => {
 test('a voice agent left waiting hears one line, shown on screen too', async () => {
   const s = setup({ via: 'microphone' });
   s.c.begin();
-  await vi.advanceTimersByTimeAsync(4_600);
+  await vi.advanceTimersByTimeAsync(5_400);
   expect(s.said()).toEqual([expect.objectContaining({ id: 'wait-1', text: WAITING_LINE })]);
   expect(s.c.state.turn.log).toEqual([{ who: 'soundproof', text: WAITING_LINE }]);
   expect(s.c.state.turn.phase).toBe('signing');
+});
+
+test('the next line waits for the agent to answer the first', async () => {
+  const s = setup({ via: 'microphone' });
+  s.c.begin();
+  await vi.advanceTimersByTimeAsync(9_000);
+  expect(s.said()).toHaveLength(1);
+  s.page({ t: 'said', id: 'wait-1', ok: true });
+  await vi.advanceTimersByTimeAsync(4_600);
+  expect(s.said()).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(800);
+  expect(s.said()).toHaveLength(2);
+});
+
+test('a call that ends in the middle of the line does not silence the next call', async () => {
+  const s = setup({ via: 'microphone' });
+  s.c.begin();
+  await vi.advanceTimersByTimeAsync(5_400);
+  s.page({ t: 'listening', via: 'microphone', on: false });
+  s.page({ t: 'listening', via: 'microphone', on: true });
+  await vi.advanceTimersByTimeAsync(5_400);
+  expect(s.said()).toHaveLength(2);
+});
+
+test('a page that reloads while the text is on its way gives the text back', async () => {
+  const s = setup();
+  s.signed('Where is my order?');
+  await s.c.send();
+  expect(s.c.state.turn.phase).toBe('saying');
+  s.page({ t: 'hello', url: 'https://x.test/', title: 'X', armed: false, midCall: false });
+  expect(s.c.state.turn).toMatchObject({ phase: 'checking', draft: 'Where is my order?' });
 });
 
 test('the waiting line stays out of a site that takes text', async () => {

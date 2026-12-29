@@ -5,7 +5,8 @@ import type { FromPage, Port, ToPage, Via } from './protocol';
 import type { EndReason } from './reasons';
 import { blank, reduce, type Turn, type TurnEvent } from './turn';
 
-export const WAITING_LINE = "One moment please, I'm still signing.";
+/** Plain words on purpose: speech recognisers turned "signing" into "scything". */
+export const WAITING_LINE = "One moment please, I'm not done yet.";
 
 export interface ControllerOptions {
   port: Port;
@@ -70,11 +71,13 @@ export class Controller {
   #stoppedAt = 0;
   #resultBy: number | null = null;
   #beginWhenReady = false;
+  /** The waiting line the site is hearing right now. */
+  #lineId: string | null = null;
 
   constructor(o: ControllerOptions) {
     this.#o = o;
     this.#line = o.waitingLine ?? WAITING_LINE;
-    this.#floor = new Floor({ quietMs: 4_000, maxPerTurn: 3, line: this.#line });
+    this.#floor = new Floor({ quietMs: 5_000, maxPerTurn: 5, line: this.#line });
     this.#stopPort = o.port.listen((m: FromPage) => this.#fromPage(m));
     this.#timer = setInterval(() => this.#tick(), 200);
   }
@@ -210,6 +213,8 @@ export class Controller {
         if (m.armed === false && this.#open()) {
           this.#apply({ t: 'site-listening', on: false });
           this.#apply({ t: 'site-speaking', on: false });
+          this.#apply({ t: 'said', ok: false });
+          this.#lineId = null;
           this.#post({ t: 'arm', on: true });
         }
         break;
@@ -217,11 +222,13 @@ export class Controller {
         if (m.on || m.via === this.state.via) {
           this.#set({ via: m.on ? m.via : this.state.via });
           this.#apply({ t: 'site-listening', on: m.on });
+          if (!m.on) this.#lineId = null;
         }
         if (m.on && m.via === 'microphone') void this.#waitingAudio().catch(() => {});
         break;
       case 'said':
         if (m.id.startsWith('turn-')) this.#apply({ t: 'said', ok: m.ok });
+        if (m.id === this.#lineId) this.#lineId = null;
         this.#activeAt = Date.now();
         break;
       case 'reply':
@@ -298,14 +305,15 @@ export class Controller {
     const now = Date.now();
     const { turn, via, call, sendAt } = this.state;
     if (call !== 'off') {
-      const line = this.#floor.tick({ phase: turn.phase, siteSpeaking: turn.siteSpeaking, siteListening: turn.siteListening, via, now });
+      const line = this.#floor.tick({ phase: turn.phase, siteSpeaking: turn.siteSpeaking, siteListening: turn.siteListening, lineOn: this.#lineId !== null, via, now });
       if (line)
         void this.#waitingAudio().then(
           (audio) => {
             // The person may have sent the turn while the audio was being made.
             const p = this.state.turn.phase;
             if (p === 'saying' || p === 'ready') return;
-            this.#post({ t: 'say', id: `wait-${++this.#n}`, text: line, audio });
+            this.#lineId = `wait-${++this.#n}`;
+            this.#post({ t: 'say', id: this.#lineId, text: line, audio });
             this.#apply({ t: 'waited', text: line });
           },
           () => this.#set({ voiceFailed: true }),
