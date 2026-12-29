@@ -98,3 +98,14 @@ test('uninstall puts the browser functions back', () => {
   expect(AudioNode.prototype.connect.toString()).toContain('[native code]');
   expect(HTMLMediaElement.prototype.play.toString()).toContain('[native code]');
 });
+
+test('hears it on a site whose content policy refuses the worklet', async () => {
+  const refuse = vi.spyOn(AudioWorklet.prototype, 'addModule').mockRejectedValue(new DOMException('blocked', 'AbortError'));
+  const ctx = new AudioContext();
+  await tone(ctx, ctx.destination);
+  await sleep(700);
+  expect(refuse).toHaveBeenCalled();
+  expect(peak).toBeGreaterThan(5_000);
+  refuse.mockRestore();
+  await ctx.close();
+});

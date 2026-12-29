@@ -52,11 +52,7 @@ export function installReplyTap(w: Window & typeof globalThis, bus: MicBus): Rep
   function open(): Promise<AudioNode> {
     return (sink ??= (async () => {
       ctx = new w.AudioContext({ sampleRate: RATE });
-      const url = w.URL.createObjectURL(new w.Blob([WORKLET], { type: 'text/javascript' }));
-      await ctx.audioWorklet.addModule(url);
-      w.URL.revokeObjectURL(url);
-      const node = new w.AudioWorkletNode(ctx, 'soundproof-tap', { numberOfOutputs: 1 });
-      node.port.onmessage = (e: MessageEvent<Float32Array>) => hear(e.data);
+      const node = await worklet(ctx).catch(() => processor(ctx!));
       // The graph is pulled only if it ends somewhere; this end is silent.
       const mute = ctx.createGain();
       mute.gain.value = 0;
@@ -64,6 +60,35 @@ export function installReplyTap(w: Window & typeof globalThis, bus: MicBus): Rep
       native.connect.call(mute, ctx.destination);
       return node;
     })());
+  }
+
+  async function worklet(c: AudioContext): Promise<AudioNode> {
+    const url = w.URL.createObjectURL(new w.Blob([WORKLET], { type: 'text/javascript' }));
+    try {
+      await c.audioWorklet.addModule(url);
+    } finally {
+      w.URL.revokeObjectURL(url);
+    }
+    const node = new w.AudioWorkletNode(c, 'soundproof-tap', { numberOfOutputs: 1 });
+    node.port.onmessage = (e: MessageEvent<Float32Array>) => hear(e.data);
+    return node;
+  }
+
+  /** Sites with a strict content policy refuse the worklet. This older node needs no script of its own. */
+  function processor(c: AudioContext): AudioNode {
+    const node = c.createScriptProcessor(1024, 1, 1);
+    const buf = new Float32Array(FRAME);
+    let n = 0;
+    node.onaudioprocess = (e) => {
+      for (const s of e.inputBuffer.getChannelData(0)) {
+        buf[n++] = s;
+        if (n === FRAME) {
+          hear(buf.slice());
+          n = 0;
+        }
+      }
+    };
+    return node;
   }
 
   function hear(frame: Float32Array) {

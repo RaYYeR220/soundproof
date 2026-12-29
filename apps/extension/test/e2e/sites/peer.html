@@ -1,0 +1,43 @@
+<!doctype html>
+<title>Stand-in for Sign-Speak</title>
+<script>
+  // The other end of the call: a real WebRTC peer whose events the test writes.
+  let pc, channel;
+  const got = [];
+  let loud = 0;
+  async function answer(sdp) {
+    pc = new RTCPeerConnection();
+    pc.ondatachannel = (e) => {
+      channel = e.channel;
+      channel.onmessage = (m) => got.push(JSON.parse(m.data));
+      channel.onopen = () => tell({ type: 'session.admitted' });
+    };
+    pc.ontrack = async (e) => {
+      if (e.track.kind !== 'audio') return;
+      const pump = new Audio();
+      pump.muted = true;
+      pump.srcObject = new MediaStream([e.track]);
+      pump.play();
+      const ctx = new AudioContext();
+      const meter = ctx.createAnalyser();
+      ctx.createMediaStreamSource(pump.srcObject).connect(meter);
+      const data = new Float32Array(meter.fftSize);
+      setInterval(() => {
+        meter.getFloatTimeDomainData(data);
+        for (const x of data) loud = Math.max(loud, Math.abs(x));
+      }, 20);
+    };
+    await pc.setRemoteDescription({ type: 'offer', sdp });
+    await pc.setLocalDescription(await pc.createAnswer());
+    while (pc.iceGatheringState !== 'complete') await new Promise((r) => setTimeout(r, 20));
+    return pc.localDescription.sdp;
+  }
+  const tell = (event) => channel.send(JSON.stringify(event));
+  function candidates(fragment) {
+    let mid;
+    for (const line of fragment.split('\r\n')) {
+      if (line.startsWith('a=mid:')) mid = line.slice(6);
+      else if (line.startsWith('a=candidate:')) pc.addIceCandidate({ candidate: line.slice(2), sdpMid: mid }).catch(() => {});
+    }
+  }
+</script>

@@ -35,7 +35,7 @@ export function startPageAgent(w: Window & typeof globalThis, port: Port): () =>
   const undo = [
     installMic(w, bus, gate, listening('microphone')),
     recognition.uninstall,
-    installSpeechTap(w, gate, (text) => post({ t: 'reply', id: `spoken-${++replies}`, text })),
+    installSpeechTap(w, gate, (text) => post({ t: 'reply', id: `spoken-${++replies}`, text }), (on) => post({ t: 'speaking', on })),
   ];
   const tap = installReplyTap(w, bus);
   tap.onAudio((pcm, rate) => {

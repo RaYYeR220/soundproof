@@ -1,6 +1,6 @@
 import { LIMITS } from '../lib/caps';
 import { type Deps, handle, type Route } from '../lib/handlers';
-import { SESSION, signSpeak } from '../lib/signspeak';
+import { SESSION, signSpeak } from 'soundproof/server';
 import { memoryStore, postgresStore } from '../lib/store';
 
 const KEY = 's8k_secret_do_not_leak';

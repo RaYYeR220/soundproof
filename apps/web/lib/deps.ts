@@ -1,6 +1,6 @@
 import { supportAgent } from './agent';
 import { type Deps, type Route, handle } from './handlers';
-import { signSpeak } from './signspeak';
+import { signSpeak } from 'soundproof/server';
 import { memoryStore, postgresStore } from './store';
 
 function need(name: string): string {

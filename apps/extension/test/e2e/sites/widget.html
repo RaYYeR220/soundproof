@@ -1,0 +1,29 @@
+<!doctype html>
+<title>Widget</title>
+<button id="call">Call</button>
+<button id="reply">Reply</button>
+<p id="peak">0</p>
+<p id="mic"></p>
+<script>
+  let ctx;
+  document.getElementById('call').onclick = async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    document.getElementById('mic').textContent = stream.getAudioTracks()[0].label;
+    ctx = new AudioContext();
+    const meter = ctx.createAnalyser();
+    ctx.createMediaStreamSource(stream).connect(meter);
+    const data = new Float32Array(meter.fftSize);
+    let peak = 0;
+    setInterval(() => {
+      meter.getFloatTimeDomainData(data);
+      for (const x of data) peak = Math.max(peak, Math.abs(x));
+      document.getElementById('peak').textContent = peak.toFixed(2);
+    }, 20);
+  };
+  document.getElementById('reply').onclick = () => {
+    const tone = ctx.createOscillator();
+    tone.connect(ctx.destination);
+    tone.start();
+    tone.stop(ctx.currentTime + 1.2);
+  };
+</script>

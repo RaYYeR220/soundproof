@@ -1,5 +1,5 @@
 import type { ChatMessage } from './handlers';
-import { Refused } from './signspeak';
+import { Refused } from 'soundproof/server';
 
 const PROMPT = `You are the phone support agent of Northwind Internet, a fictional home internet provider in a product demo.
 Your words are spoken aloud, so answer in one or two short plain sentences. No lists, no markdown, no emoji.

@@ -4,10 +4,12 @@ import { sleep } from './audio';
 let undo = () => {};
 let armed = true;
 let said: string[] = [];
+let speaking: boolean[] = [];
 beforeEach(() => {
   armed = true;
   said = [];
-  undo = installSpeechTap(window, { active: () => armed }, (t) => said.push(t));
+  speaking = [];
+  undo = installSpeechTap(window, { active: () => armed }, (t) => said.push(t), (on) => speaking.push(on));
 });
 afterEach(() => undo());
 
@@ -33,6 +35,7 @@ test('queued replies stay in order', async () => {
   utter('Two.');
   await sleep(1500);
   expect(said).toEqual(['One.', 'Two.']);
+  expect(speaking).toEqual([true, true, false]);
 });
 
 test('cancel ends the current reply the way the browser does', async () => {
@@ -41,6 +44,7 @@ test('cancel ends the current reply the way the browser does', async () => {
   speechSynthesis.cancel();
   await sleep(30);
   expect(seen).toEqual(['start', 'error']);
+  expect(speaking).toEqual([true, false]);
   expect(speechSynthesis.speaking).toBe(false);
 });
 

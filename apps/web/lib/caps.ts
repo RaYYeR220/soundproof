@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Refused } from './signspeak';
+import { Refused } from 'soundproof/server';
 import type { Store } from './store';
 
 const DAY = 86_400;

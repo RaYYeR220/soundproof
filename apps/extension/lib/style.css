@@ -1,0 +1,12 @@
+:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #1c1b19; background: #f4f2ec; }
+body { margin: 0; }
+main { padding: 16px; display: grid; gap: 14px; }
+main.wide { max-width: 640px; margin: 48px auto; }
+h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.02em; margin: 0; }
+h2 { font-size: 20px; margin: 0; }
+p { margin: 0; }
+button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #1c1b19; background: transparent; color: inherit; cursor: pointer; }
+.sp-main { background: #1c6b45; border-color: #1c6b45; color: #fff; }
+input[type='password'] { font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #1c1b19; border-radius: 8px; width: 100%; box-sizing: border-box; }
+.note { border: 1px solid #1c1b1933; border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
+.row { display: flex; gap: 8px; align-items: center; }

@@ -1,4 +1,4 @@
-import { type SignSpeak, Refused } from './signspeak';
+import { type SignSpeak, Refused } from 'soundproof/server';
 import { take, visitor } from './caps';
 import type { Store } from './store';
 

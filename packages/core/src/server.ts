@@ -1,5 +1,4 @@
-import type { EndReason } from 'soundproof/reasons';
-import { reasonFor } from 'soundproof/reasons';
+import { type EndReason, reasonFor } from './reasons';
 
 const API = 'https://api.sign-speak.com/v1';
 
@@ -27,7 +26,7 @@ export class Refused extends Error {
 }
 
 export interface SignSpeak {
-  mint(): Promise<{ client_secret: string; ice_servers: unknown[] }>;
+  mint(): Promise<{ client_secret: string; ice_servers: RTCIceServer[] }>;
   speak(text: string): Promise<ArrayBuffer>;
   feedback(segmentId: string, correction: string): Promise<void>;
 }

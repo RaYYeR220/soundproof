@@ -58,7 +58,9 @@ test('a page with speech recognition receives the approved text, and its spoken 
     { who: 'you', text: 'Where is my order?' },
     { who: 'site', text: 'You said: Where is my order?', id: 'spoken-1' },
   ]);
-  expect(s.c.state.turn.phase).toBe('reading');
+  expect(s.c.state.turn.siteSpeaking).toBe(true);
+  await sleep(700);
+  expect(s.c.state.turn).toMatchObject({ siteSpeaking: false, phase: 'reading' });
 });
 
 test('a page with a microphone hears it, and what it plays back reaches recognition', async () => {

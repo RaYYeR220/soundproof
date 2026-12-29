@@ -7,7 +7,7 @@ const MS_PER_WORD = 60;
  * Sites that speak through the browser hand us the reply as exact text, so nothing has to be
  * recognised. The utterance is not played: the reply is read on screen or watched in ASL.
  */
-export function installSpeechTap(w: Window & typeof globalThis, gate: Gate, on: (text: string) => void) {
+export function installSpeechTap(w: Window & typeof globalThis, gate: Gate, on: (text: string) => void, onSpeaking: (on: boolean) => void = () => {}) {
   const proto = w.SpeechSynthesis?.prototype;
   if (!proto) return () => {};
   const native = { speak: proto.speak, cancel: proto.cancel };
@@ -22,10 +22,12 @@ export function installSpeechTap(w: Window & typeof globalThis, gate: Gate, on: 
     const u = queue[0];
     if (!u) return;
     fire(u, 'start');
+    onSpeaking(true);
     on(u.text);
     timer = setTimeout(() => {
       timer = undefined;
       queue.shift();
+      if (!queue.length) onSpeaking(false);
       fire(u, 'end');
       next();
     }, 200 + u.text.split(/\s+/).length * MS_PER_WORD);
@@ -40,6 +42,7 @@ export function installSpeechTap(w: Window & typeof globalThis, gate: Gate, on: 
     clearTimeout(timer);
     timer = undefined;
     const dropped = queue.splice(0);
+    if (dropped.length) onSpeaking(false);
     for (const u of dropped)
       u.dispatchEvent(new w.SpeechSynthesisErrorEvent('error', { utterance: u, error: 'canceled' }));
     native.cancel.call(this);

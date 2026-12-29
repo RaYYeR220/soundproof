@@ -12,6 +12,10 @@
     "./reasons": {
       "types": "./src/reasons.ts",
       "default": "./src/reasons.ts"
+    },
+    "./server": {
+      "types": "./src/server.ts",
+      "default": "./src/server.ts"
     }
   },
   "scripts": {
