@@ -46,6 +46,8 @@ test.each<[string, RegExp, ControllerState, boolean?]>([
   ['how to stop, by hand', /I'm done/, state({ phase: 'signing' }, { reading: true, manual: true })],
   ['how to stop, by itself', /Rest your hands/, state({ phase: 'signing' }, { reading: true })],
   ['sending into a gap', /As soon as Acme stops talking/, state({ phase: 'saying', siteSpeaking: true })],
+  ['sending out loud', /next gap/, state({ phase: 'saying', siteListening: true }, { via: 'microphone' })],
+  ['sending text', /^$/, state({ phase: 'saying', siteListening: true }, { via: 'recognition' })],
   ['checking', /Change a word/, state({ phase: 'checking' })],
   ['checking after a miss', /couldn't read the last part/, state({ phase: 'checking', missed: true })],
 ])('guide: %s', (_, words, s, dark = false) => expect(guide(s, 'Acme', dark)).toMatch(words));
