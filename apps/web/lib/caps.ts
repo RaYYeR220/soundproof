@@ -10,7 +10,7 @@ export const LIMITS = {
    * A whole office can share one address, so a visitor gets more than one person needs. A session is
    * eight minutes at most and usually well under one credit.
    */
-  session: { visitor: 25, everyone: Number(process.env.SESSIONS_PER_DAY ?? 60) },
+  session: { visitor: 40, everyone: Number(process.env.SESSIONS_PER_DAY ?? 60) },
   /** Characters turned into speech. */
   say: { visitor: 8_000, everyone: 60_000 },
   agent: { visitor: 80, everyone: 3_000 },
