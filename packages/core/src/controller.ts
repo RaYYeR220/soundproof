@@ -53,6 +53,8 @@ export class Controller {
     turn: blank(), call: 'off', position: null, reason: null, site: null, via: null, mode: 'check',
     avatar: false, avatarSigning: false, reading: false, heldSince: null, sendAt: null, voiceFailed: false,
   };
+  /** Whether voice agents are asked to wait while the person signs, checks or reads. */
+  askToWait = true;
   /** Off by default: corrections leave the machine. */
   shareCorrections = false;
 
@@ -306,7 +308,7 @@ export class Controller {
     const { turn, via, call, sendAt } = this.state;
     if (call !== 'off') {
       const line = this.#floor.tick({ phase: turn.phase, siteSpeaking: turn.siteSpeaking, siteListening: turn.siteListening, lineOn: this.#lineId !== null, via, now });
-      if (line)
+      if (line && this.askToWait)
         void this.#waitingAudio().then(
           (audio) => {
             // The person may have sent the turn while the audio was being made.

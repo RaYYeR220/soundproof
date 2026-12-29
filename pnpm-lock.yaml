@@ -260,6 +260,18 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2))
 
+  eval:
+    devDependencies:
+      '@types/chrome':
+        specifier: ^0.3.10
+        version: 0.3.10
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      playwright:
+        specifier: 1.66.0
+        version: 1.66.0
+
   packages/core:
     devDependencies:
       '@vitest/browser':

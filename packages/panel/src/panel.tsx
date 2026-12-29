@@ -20,6 +20,7 @@ export function SigningPanel({ controller, camera, site, children }: PanelProps)
   const { turn } = s;
   const [mirror, setMirror] = useState(true);
   const [share, setShare] = useState(controller.shareCorrections);
+  const [ask, setAsk] = useState(controller.askToWait);
   const words = headline(s, site);
   const kind = s.call === 'ended' ? 'ended' : s.call !== 'ready' ? 'connecting' : turn.phase;
   const review = turn.phase === 'checking' || turn.phase === 'saying';
@@ -107,6 +108,7 @@ export function SigningPanel({ controller, camera, site, children }: PanelProps)
         <summary>Settings</summary>
         <label><input type="checkbox" checked={s.avatar} onChange={(e) => controller.setAvatar(e.target.checked)} /> Sign the replies with an avatar</label>
         <label><input type="checkbox" checked={s.mode === 'flow'} onChange={(e) => controller.setMode(e.target.checked ? 'flow' : 'check')} /> Send by itself when I stop signing</label>
+        <label><input type="checkbox" checked={ask} onChange={(e) => { controller.askToWait = e.target.checked; setAsk(e.target.checked); }} /> Ask voice agents to wait while I sign</label>
         <label><input type="checkbox" checked={mirror} onChange={(e) => setMirror(e.target.checked)} /> Mirror my camera</label>
         <label>
           <input type="checkbox" checked={share} onChange={(e) => { controller.shareCorrections = e.target.checked; setShare(e.target.checked); }} />

@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-29",
+  "rows": [
+    {
+      "site": "Chrome Web Speech demo",
+      "url": "https://www.google.com/intl/en/chrome/demos/speech.html",
+      "takes": "recognition",
+      "phrase": "My internet stopped working this morning.",
+      "got": "My internet stopped working this morning.",
+      "words": 1,
+      "works": true
+    },
+    {
+      "site": "MDN speech color changer",
+      "url": "https://mdn.github.io/dom-examples/web-speech-api/speech-color-changer/",
+      "takes": "recognition",
+      "phrase": "Teal.",
+      "got": "Result received: Teal..",
+      "words": 1,
+      "works": true
+    },
+    {
+      "site": "dictation.io",
+      "url": "https://dictation.io/speech",
+      "takes": "recognition",
+      "phrase": "Please move my appointment to Thursday.",
+      "got": "Hello!  Please move my appointment to Thursday.",
+      "words": 1,
+      "works": true
+    },
+    {
+      "site": "Speechnotes",
+      "url": "https://speechnotes.co/dictate/",
+      "takes": "recognition",
+      "phrase": "Please move my appointment to Thursday.",
+      "got": "Please move my appointment to Thursday.",
+      "words": 1,
+      "works": true
+    },
+    {
+      "site": "Bing Translator",
+      "url": "https://www.bing.com/translator?from=en&to=es&setlang=en",
+      "takes": "microphone",
+      "phrase": "Where is the train station?",
+      "got": "where is the train station",
+      "words": 1,
+      "works": true
+    },
+    {
+      "site": "Brave Search",
+      "url": "https://search.brave.com/",
+      "takes": "microphone",
+      "phrase": "What time does the library close today?",
+      "got": "",
+      "words": 0,
+      "works": false
+    },
+    {
+      "site": "Perplexity dictation",
+      "url": "https://www.perplexity.ai/",
+      "takes": "microphone",
+      "phrase": "How long does a passport renewal take?",
+      "got": "How long does a passport renewal take?",
+      "words": 1,
+      "works": true
+    },
+    {
+      "site": "Google Search",
+      "url": "https://www.google.com/?hl=en",
+      "takes": "recognition",
+      "phrase": "What time does the library close today?",
+      "got": "what time does the library close today",
+      "words": 1,
+      "works": true
+    },
+    {
+      "site": "Google Translate",
+      "url": "https://translate.google.com/?sl=en&tl=es&hl=en",
+      "takes": "recognition",
+      "phrase": "Where is the train station?",
+      "got": "Where is the train station?",
+      "words": 1,
+      "works": true
+    }
+  ],
+  "leftOut": [
+    {
+      "name": "DeepL Translator",
+      "why": "speech needs an account"
+    },
+    {
+      "name": "Bing search",
+      "why": "shows no microphone in the Chromium this script runs; took a stand-in microphone in Chrome in an early test, Dec 27"
+    },
+    {
+      "name": "YouTube search",
+      "why": "shows no microphone in the Chromium this script runs"
+    },
+    {
+      "name": "ChatGPT dictation",
+      "why": "turns automated browsers away; took a stand-in microphone in Chrome in an early test, Dec 27"
+    }
+  ]
+}

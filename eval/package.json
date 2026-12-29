@@ -1,0 +1,14 @@
+{
+  "name": "eval",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compat": "pnpm --filter extension exec wxt build --mode test && node compat/run.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "playwright": "1.66.0"
+  }
+}

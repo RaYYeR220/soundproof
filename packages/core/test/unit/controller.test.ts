@@ -160,6 +160,14 @@ test('a voice agent left waiting hears one line, shown on screen too', async () 
   expect(s.c.state.turn.phase).toBe('signing');
 });
 
+test('switched off, it never speaks for the person', async () => {
+  const s = setup({ via: 'microphone' });
+  s.c.askToWait = false;
+  s.c.begin();
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(s.said()).toHaveLength(0);
+});
+
 test('the next line waits for the agent to answer the first', async () => {
   const s = setup({ via: 'microphone' });
   s.c.begin();
