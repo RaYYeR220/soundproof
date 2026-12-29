@@ -81,7 +81,7 @@ flowchart LR
 
 | | |
 |---|---|
-| [`packages/core`](packages/core) | The library: page half, controller, realtime client, server helper |
+| [`packages/core`](packages/core) | The library: page half, controller, realtime client, server helper. `npm i soundproof` |
 | [`packages/panel`](packages/panel) | The signing panel, in React |
 | [`apps/extension`](apps/extension) | Chrome extension. Runs only on the tab where you click it |
 | [`apps/web`](apps/web) | The demo, two voice sites that know nothing about signing, and the API that holds the keys |
