@@ -12,12 +12,13 @@ Notes for the people who build it, from building Soundproof with it in the last 
 ## What cost us time
 
 1. **Chrome starts the call too thin to read hands.** The browser opens at a few hundred kbit/s and climbs slowly. With the same six clips, one call at a time: untouched, the video averaged 82 kbit/s and **0 of 6** phrases were noticed, with no error and nothing billed. After raising the start bitrate in the answer SDP (`x-google-start-bitrate`), **6 of 6** were noticed and 5 of 6 read right. If your server sent that line in its answer, every web developer would get it for free. Our code: [`iris.ts`](../packages/core/src/iris.ts).
-2. **A canvas source with VP8 returns nothing at all.** Five runs out of five, silently. The same canvas over H.264 worked both times we tried, and so did a webcam over VP8.
-3. **An unfinished speech item swallows the next one.** When an `asr.transcript` item never got its `done`, speech eleven seconds later arrived under the same `item_id` and replaced its text. We tell them apart by the gap in `start`.
-4. **`asr` with `slg` signs everything it hears, unasked.** It makes sense for a counter kiosk. It surprised us, because the avatar bills by the minute. `slg.disable` right after admission fixes it. A session option would be kinder.
-5. **Weak video produces confident sentences.** We saw "Captioned by aslcaptions.com" and "Hello, everyone!" from clips that said neither. We filter the known ones and never send live text, but a "nothing readable" result would be more honest.
-6. **Realtime has no `hint`.** In batch mode a hint fixed "round" to "router" for us. In a support call we know what the site just asked, which is the best hint there is.
-7. **A browser that crashes keeps its place.** Two live sessions fit in an account. After our test browsers were killed without hanging up, new calls waited more than 30 seconds for a place. A shorter timeout after the connection dies would help small teams.
+2. **More than 64 network addresses in one request, and the call dies.** `PATCH` answers `At most 64 candidates per request` and drops them all. A Windows laptop with a VPN and two virtual adapters gathered 75 in its first batch, and the call failed twenty seconds later with no hint why. Taking the first 64 would save people. So would one line in the browser example: `bundlePolicy: 'max-bundle'` cut our 75 to 27.
+3. **A canvas source with VP8 returns nothing at all.** Five runs out of five, silently. The same canvas over H.264 worked both times we tried, and so did a webcam over VP8.
+4. **An unfinished speech item swallows the next one.** When an `asr.transcript` item never got its `done`, speech eleven seconds later arrived under the same `item_id` and replaced its text. We tell them apart by the gap in `start`.
+5. **`asr` with `slg` signs everything it hears, unasked.** It makes sense for a counter kiosk. It surprised us, because the avatar bills by the minute. `slg.disable` right after admission fixes it. A session option would be kinder.
+6. **Weak video produces confident sentences.** We saw "Captioned by aslcaptions.com" and "Hello, everyone!" from clips that said neither. We filter the known ones and never send live text, but a "nothing readable" result would be more honest.
+7. **Realtime has no `hint`.** In batch mode a hint fixed "round" to "router" for us. In a support call we know what the site just asked, which is the best hint there is.
+8. **A browser that crashes keeps its place.** Two live sessions fit in an account. After our test browsers were killed without hanging up, new calls waited more than 30 seconds for a place. A shorter timeout after the connection dies would help small teams.
 
 ## Small things
 
