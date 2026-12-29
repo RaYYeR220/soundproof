@@ -90,12 +90,15 @@ test('closing the panel gives the site its real microphone back', async () => {
   await close().catch(() => {});
 });
 
-test('a page that reloads mid-session is ready again', async () => {
+test('a page that reloads mid-session is ready again, every time', async () => {
   const { site, state, close } = await rig.open(`${SITE}/voice.html`);
-  await site.reload();
-  await site.waitForTimeout(500);
-  await site.getByRole('button', { name: 'Talk' }).click();
-  await state.filter({ hasText: 'Sign when you like' }).waitFor();
+  for (let i = 0; i < 6; i++) {
+    await site.reload();
+    await state.filter({ hasNotText: 'Sign when you like' }).waitFor();
+    await site.waitForTimeout(500);
+    await site.getByRole('button', { name: 'Talk' }).click();
+    await state.filter({ hasText: 'Sign when you like' }).waitFor();
+  }
   await close();
 });
 

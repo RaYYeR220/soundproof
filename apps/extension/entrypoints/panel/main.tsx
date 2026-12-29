@@ -58,7 +58,11 @@ function Panel() {
     });
     // A page that loads again in this tab starts without us. On another site the click has to be repeated.
     const reloaded = (id: number, info: { status?: string }) => {
-      if (id !== tabId || info.status !== 'loading') return;
+      if (id !== tabId) return;
+      // Now and then Chrome still runs the early scripts in the page that is going away, and the new one has
+      // nothing. Once it has loaded, whatever is missing is put in.
+      if (info.status === 'complete' && !registered.current) void inject(tabId).catch(() => {});
+      if (info.status !== 'loading') return;
       setFresh(true);
       // On a site that is always ready, Chrome has already run both halves.
       if (registered.current) return;

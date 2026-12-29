@@ -82,7 +82,7 @@ export function Hero({ proof }: { proof: string }) {
           </div>
           <div className={css.sent}>
             <p className={css.label}><b>{v.who}</b> <span>{v.mark}</span></p>
-            <p className={css.said} data-guess={!v.sure || undefined}><span>{v.said}</span></p>
+            <p className={css.said}>{v.said}</p>
           </div>
           <div className={css.heard}>
             <b>{v.heard ? 'Northwind heard it' : 'Northwind only listens'}</b>
@@ -110,7 +110,7 @@ export function Hero({ proof }: { proof: string }) {
           {TURNS.map((u, i) => (
             <button key={u.button} type="button" aria-pressed={i === turn} onClick={() => choose(i)}>{u.button}</button>
           ))}
-          <span className={css.note}>Both signers are computer-made. Recorded Dec 29.</span>
+          <span className={css.note}>Both signers are computer-made. Recorded Dec 29, waits shortened.</span>
           <button type="button" className={css.pause} onClick={() => play(!playing)}><i data-on={playing || undefined} aria-hidden="true" />{playing ? 'Pause' : 'Play'}</button>
         </div>
       </div>

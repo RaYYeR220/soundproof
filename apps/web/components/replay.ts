@@ -2,11 +2,12 @@
 export interface Recorded {
   button: string;
   clip: string;
-  /** Seconds into the clip: where we start, where the hands rest, when the English was final. */
+  /** Seconds into the clip: where we start, where the hands rest, when the English appears. */
   from: number;
   stop: number;
   final: number;
-  reads: [at: number, text: string][];
+  /** What IRIS 5 read, word for word. */
+  read: string;
   /** The waiting line: Soundproof says it by itself, nobody approves anything. */
   auto?: boolean;
   /** Seconds the site took to answer. */
@@ -21,24 +22,20 @@ const OWN = 'Our own demo page. It knows nothing about signing.';
 
 export const TURNS: Recorded[] = [
   {
-    button: 'Ask for a technician', clip: 'tech', from: 3.2, stop: 5.09, final: 5.35, wait: 1,
-    reads: [
-      [4.17, 'Can you send one of the tickets?'],
-      [4.93, 'Can you send a technician tomorrow?'],
-      [5.01, 'Can you send a technician tomorrow morning?'],
-    ],
+    button: 'Ask for a technician', clip: 'tech', from: 0.9, stop: 4.5, final: 5.3, wait: 1,
+    read: 'Can you send a technician tomorrow morning?',
     answer: 'We have availability tomorrow between 9 and 11 or between 14 and 16. Which time slot would you prefer?',
     signed: 'answer-slots', long: 7.2, source: OWN,
   },
   {
-    button: 'Say thank you', clip: 'thanks', from: 2, stop: 3.76, final: 4.01, wait: 1,
-    reads: [[3.68, 'Thank you for your help!'], [4.01, 'Thank you for your help.']],
+    button: 'Say thank you', clip: 'thanks', from: 0.9, stop: 3, final: 3.8, wait: 1,
+    read: 'Thank you for your help.',
     answer: "You're welcome. Is there anything else I can assist you with today?",
     signed: 'answer-welcome', long: 4.02, source: OWN,
   },
   {
-    button: 'Take your time', clip: 'stopped', from: 2.6, stop: 4.6, final: 3.4, wait: 2, auto: true,
-    reads: [[3.4, "One moment please, I'm not done yet."]],
+    button: 'Take your time', clip: 'stopped', from: 0.9, stop: 4, final: 2.6, wait: 2, auto: true,
+    read: "One moment please, I'm not done yet.",
     answer: 'Take your time, I am right here when you are ready.',
     signed: 'answer-patience', long: 2.72, source: 'A stock ElevenLabs voice agent.',
   },
@@ -56,7 +53,6 @@ export interface View {
   who: string;
   mark: string;
   said: string;
-  sure: boolean;
   heard: boolean;
   /** 0 to 1: how far the sentence has travelled to the site. */
   sentBy: number;
@@ -70,14 +66,12 @@ export interface View {
 export function view(turn: number, before: number | null, t: number): View {
   const u = TURNS[turn]!;
   const at = times(u);
-  const read = u.reads.findLast(([s]) => t >= s - u.from);
+  const read = t >= at.locked;
   const kept = !read && before !== null;
-  const sure = t >= at.locked;
   return {
     who: u.auto ? 'Soundproof says it for you' : 'You signed',
-    mark: u.auto ? 'You have not finished' : !read ? 'Signing now' : !sure ? 'First guess, still reading' : t < at.sent ? 'Check it before it goes' : 'You approved the English',
-    said: read?.[1] ?? '',
-    sure,
+    mark: u.auto ? 'You have not finished' : t < u.stop - u.from ? 'Signing now' : !read ? 'IRIS 5 is reading' : t < at.sent ? 'Check it before it goes' : 'You approved the English',
+    said: read ? u.read : '',
     heard: t >= at.sent + 0.8,
     sentBy: Math.max(0, Math.min(1, (t - at.sent) / 0.8)),
     site: kept ? 'Northwind answered' : t >= at.text ? 'Northwind answers' : 'Northwind',

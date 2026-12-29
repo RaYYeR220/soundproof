@@ -38,7 +38,6 @@
 .label { font-size: 15px; line-height: 22px; color: var(--soft); }
 .label b { font-weight: 700; color: var(--ink); margin-right: 6px; }
 .said { margin-top: 4px; font-size: 28px; line-height: 38px; font-weight: 600; letter-spacing: -.035em; min-height: 38px; }
-.said[data-guess] span { font-weight: 400; text-decoration: underline dotted 2px; text-underline-offset: 7px; text-decoration-color: var(--edge); }
 .track { position: absolute; left: 178px; right: 0; bottom: 0; height: 3px; background: var(--line); }
 .track i { position: absolute; inset: 0; background: var(--ink); transform-origin: left; }
 .heard b { display: block; font-size: 17px; line-height: 24px; font-weight: 700; }
