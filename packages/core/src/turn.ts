@@ -1,5 +1,5 @@
-import type { Phase } from './floor';
-import { isJunk } from './junk';
+import type { Phase } from './floor.ts';
+import { isJunk } from './junk.ts';
 
 export interface Segment {
   id: string;

@@ -1,9 +1,9 @@
-import { Floor } from './floor';
-import type { IrisSession } from './iris';
-import type { IrisEvent } from './iris-events';
-import type { FromPage, Port, ToPage, Via } from './protocol';
-import type { EndReason } from './reasons';
-import { blank, reduce, type Turn, type TurnEvent } from './turn';
+import { Floor } from './floor.ts';
+import type { IrisSession } from './iris.ts';
+import type { IrisEvent } from './iris-events.ts';
+import type { FromPage, Port, ToPage, Via } from './protocol.ts';
+import type { EndReason } from './reasons.ts';
+import { blank, reduce, type Turn, type TurnEvent } from './turn.ts';
 
 /** Plain words on purpose: speech recognisers turned "signing" into "scything". */
 export const WAITING_LINE = "One moment please, I'm not done yet.";

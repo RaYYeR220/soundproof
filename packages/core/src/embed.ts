@@ -1,5 +1,5 @@
-import { startPageAgent } from './page';
-import { framePort } from './protocol';
+import { startPageAgent } from './page.ts';
+import { framePort } from './protocol.ts';
 
 /**
  * The one line a site adds when it wants to work inside a Soundproof frame without the extension:

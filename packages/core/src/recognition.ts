@@ -1,4 +1,4 @@
-import type { Gate } from './mic';
+import type { Gate } from './mic.ts';
 
 /** Where approved text goes in, on its way to whatever recogniser the site has running. */
 export interface RecognitionHub {

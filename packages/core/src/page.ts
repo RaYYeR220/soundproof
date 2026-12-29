@@ -1,9 +1,9 @@
-import { createMicBus } from './bus';
-import { installMic } from './mic';
-import type { FromPage, Port, ToPage, Via } from './protocol';
-import { installRecognition } from './recognition';
-import { installReplyTap } from './reply';
-import { installSpeechTap } from './speech';
+import { createMicBus } from './bus.ts';
+import { installMic } from './mic.ts';
+import type { FromPage, Port, ToPage, Via } from './protocol.ts';
+import { installRecognition } from './recognition.ts';
+import { installReplyTap } from './reply.ts';
+import { installSpeechTap } from './speech.ts';
 
 /**
  * Runs inside the site. Changes nothing until the panel arms it, and can be removed again.

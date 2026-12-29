@@ -1,5 +1,5 @@
-import { type EndReason, reasonFor } from './reasons';
-import type { Segment } from './turn';
+import { type EndReason, reasonFor } from './reasons.ts';
+import type { Segment } from './turn.ts';
 
 export type IrisEvent =
   | { type: 'state'; state: 'connecting' | 'waiting' | 'ready'; position?: number | null }

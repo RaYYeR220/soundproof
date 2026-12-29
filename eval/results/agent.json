@@ -1,0 +1,82 @@
+[
+  {
+    "arm": "line",
+    "call": "conv_0101mazk5f4ne2faacw0d1mrp42n",
+    "date": "2026-12-29",
+    "seconds": 77,
+    "drafts": [
+      "My internet stopped working this morning.",
+      "Can you send the technician tomorrow morning?",
+      "Thank you for your help."
+    ],
+    "stillThere": 0,
+    "delivered": 3,
+    "said": [
+      {
+        "at": 0,
+        "who": "agent",
+        "text": "Hi, this is Northwind Internet support. How can I help?"
+      },
+      {
+        "at": 9,
+        "who": "caller",
+        "text": "One moment, please. I'm not done yet."
+      },
+      {
+        "at": 12,
+        "who": "agent",
+        "text": "Take your time, I am right here when you are ready."
+      },
+      {
+        "at": 21,
+        "who": "caller",
+        "text": "My internet stopped working this morning."
+      },
+      {
+        "at": 23,
+        "who": "agent",
+        "text": "I am sorry to hear that, so let us troubleshoot your connection by first checking if your router is powered on."
+      },
+      {
+        "at": 36,
+        "who": "caller",
+        "text": "One moment please. I'm not done yet."
+      },
+      {
+        "at": 39,
+        "who": "agent",
+        "text": "Take your time, let me know when you are ready to continue."
+      },
+      {
+        "at": 48,
+        "who": "caller",
+        "text": "Can you send the technician tomorrow morning?"
+      },
+      {
+        "at": 50,
+        "who": "agent",
+        "text": "Yes, I can schedule a technician for tomorrow morning to check your connection."
+      },
+      {
+        "at": 61,
+        "who": "caller",
+        "text": "One moment, please. I'm not done yet."
+      },
+      {
+        "at": 63,
+        "who": "agent",
+        "text": "Take your time, let me know when you are ready."
+      },
+      {
+        "at": 70,
+        "who": "caller",
+        "text": "Thank you for your help."
+      },
+      {
+        "at": 72,
+        "who": "agent",
+        "text": "You are very welcome, and have a wonderful day."
+      }
+    ]
+  }
+]

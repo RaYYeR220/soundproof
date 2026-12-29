@@ -1,4 +1,4 @@
-import type { Gate } from './mic';
+import type { Gate } from './mic.ts';
 
 /** Reading pace for the pretend utterance, so sites that wait for `end` keep their timing. */
 const MS_PER_WORD = 60;

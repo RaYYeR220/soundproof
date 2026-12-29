@@ -1,7 +1,7 @@
-import { roomTone } from './bus';
-import { eventReader, type IrisEvent } from './iris-events';
-import { type EndReason, reasonFor } from './reasons';
-import { ownConnections } from './reply';
+import { roomTone } from './bus.ts';
+import { eventReader, type IrisEvent } from './iris-events.ts';
+import { type EndReason, reasonFor } from './reasons.ts';
+import { ownConnections } from './reply.ts';
 
 const API = 'https://api.sign-speak.com';
 

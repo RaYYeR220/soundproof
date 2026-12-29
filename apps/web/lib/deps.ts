@@ -1,7 +1,7 @@
 import { hear, supportAgent, voice } from './agent';
 import { type Deps, type Route, handle } from './handlers';
 import { signSpeak } from 'soundproof/server';
-import { memoryStore, postgresStore } from './store';
+import { postgresStore } from './store';
 
 function need(name: string): string {
   const v = process.env[name];
@@ -14,7 +14,8 @@ function live(): Omit<Deps, 'origin'> {
   const url = process.env.DATABASE_URL;
   if (!url && process.env.VERCEL) throw new Error('DATABASE_URL is not set');
   return {
-    store: url ? postgresStore(url) : memoryStore(),
+    // On a developer's machine there is no database and nothing is counted.
+    store: url ? postgresStore(url) : { add: async () => 0 },
     api: signSpeak(need('SIGN_SPEAK_API_KEY')),
     agent: (m) => supportAgent(need('VENICE_API_KEY'), m),
     hear: (wav) => hear(need('VENICE_API_KEY'), wav),

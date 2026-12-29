@@ -1,5 +1,5 @@
-import type { MicBus } from './bus';
-import { DEVICE_LABEL } from './mic';
+import type { MicBus } from './bus.ts';
+import { DEVICE_LABEL } from './mic.ts';
 
 /** Listens to whatever the site says out loud, without changing what it plays. */
 export interface ReplyTap {

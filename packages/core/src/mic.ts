@@ -1,4 +1,4 @@
-import type { MicBus } from './bus';
+import type { MicBus } from './bus.ts';
 
 /** Says whether Soundproof is switched on right now. Off means the browser behaves as it always did. */
 export interface Gate {

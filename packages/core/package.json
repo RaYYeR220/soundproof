@@ -1,7 +1,7 @@
 {
   "name": "soundproof",
   "version": "0.1.0",
-  "description": "Sign ASL to websites that only take voice.",
+  "description": "Let people sign ASL to any page that takes voice. Reads signing with Sign-Speak IRIS 5 and hands the approved English to the microphone and the speech recogniser the page already uses.",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -23,7 +23,8 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
-    "test:browser": "vitest run --project browser"
+    "test:browser": "vitest run --project browser",
+    "build:package": "tsc -p tsconfig.build.json"
   },
   "devDependencies": {
     "@vitest/browser": "^5.1.2",
@@ -31,5 +32,42 @@
     "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
     "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "asl",
+    "sign-language",
+    "accessibility",
+    "deaf",
+    "speech-recognition",
+    "microphone",
+    "iris-5"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RaYYeR220/soundproof.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./reasons": {
+        "types": "./dist/reasons.d.ts",
+        "default": "./dist/reasons.js"
+      },
+      "./server": {
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
+      }
+    }
   }
 }

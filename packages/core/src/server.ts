@@ -1,4 +1,4 @@
-import { type EndReason, reasonFor } from './reasons';
+import { type EndReason, reasonFor } from './reasons.ts';
 
 const API = 'https://api.sign-speak.com/v1';
 

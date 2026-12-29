@@ -6,7 +6,8 @@ const DAY = 86_400;
 
 /** Per visitor a day, and for everybody a day. The key's own credit budget is the last line. */
 export const LIMITS = {
-  session: { visitor: 12, everyone: 80 },
+  /** A whole office can share one address, so a visitor gets more than one person needs. */
+  session: { visitor: 40, everyone: 120 },
   /** Characters turned into speech. */
   say: { visitor: 4_000, everyone: 40_000 },
   agent: { visitor: 80, everyone: 3_000 },
